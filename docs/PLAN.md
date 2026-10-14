@@ -15,6 +15,9 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
 |---|---|---|---|
 | D1 | **Dataset and tools** | SEC EDGAR only: XBRL company facts for figures, 10-K HTML chunks for text. Sharadar tools in source examples are replaced with company-facts tools | [ADR-0001](adr/0001-sec-edgar-dataset.md) |
 | D5 | **Reuse rights** | All four source projects were developed under GraphAware rights: code may be copied, then adapted for teaching; never imported at run time | [ADR-0002](adr/0002-source-reuse.md) |
+| D1a | **Company set and years** | Walmart, Home Depot, Tesla (learning); Microsoft, NVIDIA (held-out). Annual facts FY2016–FY2025; 10-K text FY2023–FY2025 | [ADR-0003](adr/0003-dataset-scope-delivery-embeddings.md) |
+| D1b | **How the dataset reaches learners** | `build_dataset.py fetch` (EDGAR → `data/processed/`) and `load` (offline → Neo4j); `data/processed/` ships with the course | [ADR-0003](adr/0003-dataset-scope-delivery-embeddings.md) |
+| D1c | **Embeddings** | Local ONNX via `fastembed`, `BAAI/bge-small-en-v1.5` (384 dims); chunks ≤ ~450 tokens | [ADR-0003](adr/0003-dataset-scope-delivery-embeddings.md) |
 | D6 | **"ReAct, advanced with tool calls extended"** | Means the **strategy / execute / evaluate** split with growing knowledge (`[S2.5]`, `[S2.6]`, `[S2.7]`). Tool steps as structured output (`[S2.8]`) become an optional extension | this table |
 
 ### Adopted provisionally (recommendation applied in the skeleton, not yet confirmed)
@@ -31,9 +34,7 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
 
 | ID | Decision | Suggested |
 |---|---|---|
-| D1a | Company set and fiscal years | 3–5 companies, at least one with a non-December fiscal year end; 3–5 fiscal years |
-| D1b | How the dataset reaches learners | A build script (`scripts/build_dataset.py`) that fetches and loads; the fetch cache makes re-runs offline. Not a shipped dump |
-| D1c | Embeddings for semantic search | Decide with D1b: a small local model, the provider's embeddings, or fulltext-only in Modules 1–2 |
+| D1d | Is `data/processed/` committed or a release asset? | Decide once its size is measured (estimate ~15 MB raw) |
 | D9 | Does `docs/` ship in the learner repository? | The previous course git-ignored it. Here it is tracked for now; `SOURCE_MAP.md` contains local paths, so decide before publishing |
 
 ---
@@ -49,13 +50,15 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] `slides/` copied from "Beyond GraphRAG" (theme, `_template.md`, `SLIDES_GUIDE.md`,
       `CLAUDE.md`, `.marprc.yml`), course name and footer changed
 - [x] `.venv` created, `poetry install` clean, unit tests and ruff pass
-- [ ] Settle D1a, D1b, D1c
+- [x] Settle D1a, D1b, D1c ([ADR-0003](adr/0003-dataset-scope-delivery-embeddings.md))
 - [ ] `agentic_patterns/edgar/`: port graphrag-benchmark `services/edgar/` (client, rate limiter,
       cache, CIK resolution, submissions, company facts), with its fixture-based unit tests
       (`grb` `tests/test_edgar_*.py`, `tests/edgar_fakes.py`) and one `e2e` connectivity test
-- [ ] 10-K HTML → Item-tagged chunks → Neo4j (simplified port of `grb`
+- [ ] 10-K HTML → Item-tagged chunks (≤ ~450 bge-small tokens) → Neo4j (simplified port of `grb`
       `services/document_service.py` and `document_items.py`); schema bootstrap
-- [ ] `scripts/build_dataset.py`: fetch and load the company set (D1a/D1b)
+- [ ] `scripts/build_dataset.py`: `fetch` (EDGAR → `data/processed/`: chunks JSONL, annual facts)
+      and `load` (offline → Neo4j, `fastembed` embeddings, vector index sized from the model); ship
+      `data/processed/` (D1a/D1b/D1c, ADR-0003)
 - [ ] `agentic_patterns/common/tools.py`: the shared tool set (semantic and fulltext search,
       section/page fetch, company facts by concept and year, concept search), docstrings as the
       only tool prompt `[S2.3]`

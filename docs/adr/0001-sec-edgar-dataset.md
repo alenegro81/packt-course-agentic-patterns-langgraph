@@ -40,12 +40,7 @@ Use SEC EDGAR only.
 - *A non-financial toy domain:* loses the thread with the previous course and the real failure
   cases (multi-year questions, fiscal calendars, sign conventions) that motivate the patterns.
 
-## Open (to settle in Module 0)
+## Open points, settled
 
-- **D1a — Company set and years:** how many companies (suggest 3–5 with different fiscal
-  calendars, e.g. one with a non-December year end) and how many fiscal years (suggest 3–5).
-- **D1b — How the dataset reaches learners:** a build script that fetches and loads on setup
-  (always reproducible, needs network) vs a shipped Neo4j dump (fast, but goes stale and is
-  large). Suggested: build script, with the fetch cache making re-runs offline.
-- **D1c — Embeddings for semantic search:** a small local model vs the configured provider's
-  embeddings vs fulltext-only in the early modules.
+D1a (companies and years), D1b (delivery) and D1c (embeddings) are settled in
+[ADR-0003](0003-dataset-scope-delivery-embeddings.md).
