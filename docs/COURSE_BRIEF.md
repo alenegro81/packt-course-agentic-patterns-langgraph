@@ -16,22 +16,103 @@ Subtitle options (pick one):
 2. *Building reliable LLM agents: ReAct, reflection, plan-and-execute and memory, the way they run in production*
 3. *Five agentic patterns, built step by step, with the failures that shaped them*
 
-## Format
+## Proposal
 
-Live workshop, 3 hours (two blocks of about 85 minutes, with a 10-minute break). Hands-on: every
-pattern is a runnable LangGraph graph in a companion repository, and each segment starts from the
-code of the one before.
+**Agentic Pattern Implementation with LangGraph**
 
-## One-paragraph description
+A ReAct loop that calls a couple of tools and answers a question is easy to demo. Keeping it
+reliable is not: on real questions an agent loops on the same search, loses track of what it has
+already found, spends its whole budget on the first step, or answers confidently when the evidence
+isn't there. This course is about the patterns that fix those failures, and about the design
+decisions behind them.
 
-Most agent tutorials stop at the demo: a ReAct loop that answers one question once. This workshop
-starts where that ends. You will build five agentic patterns in LangGraph: a fixed workflow, a ReAct
-agent, a reflection loop, a plan-and-execute agent and agentic memory. Each one is shown in its
-textbook form and then in the version that survived real use on financial research questions over
-SEC filings. You will see why the language model should propose and Python should decide: who owns
-the plan, who enforces the budget, who routes after a review, and what the agent is allowed to
-claim. You will leave with working graphs, a set of design rules you can apply to your own agents,
-and an honest view of when each pattern pays for itself and when it does not.
+Across three hours, we'll build five agentic patterns in LangGraph — a fixed workflow, ReAct,
+reflection, plan-and-execute and agentic memory — on a single project: a research agent that
+answers financial questions from real SEC filings. Each pattern is shown twice: first in its
+textbook form, then in the version that held up in production, and every change is motivated by a
+failure we just watched the previous version hit. The same questions run through every pattern, so
+you can see what each one changes, both in the answers and in the number of LLM calls it costs.
+Because the full codebase is written upfront and shared with you, the sessions stay focused on
+design decisions rather than live typing.
+
+By the end, our agent can handle questions such as:
+
+- What did a company spend on capital expenditure in its latest fiscal year, given that its fiscal
+  year does not end in December?
+- How did revenue and R&D spending evolve over the last five years, and how did management explain
+  the changes?
+- Which new risks did a company start flagging in its annual report between two years?
+- How did two companies in the same sector compare on operating cash flow over the same period?
+- And a question the filings cannot answer, where the right response is to say so.
+
+These span simple lookups, multi-step and multi-year reasoning, comparison, and honest refusal.
+
+### Who this course is for
+
+This course is aimed at ML and AI engineers, data scientists and Python developers who have built
+with LLMs — a RAG pipeline, a chatbot, a first tool-calling agent — and now need agents that behave
+predictably: bounded cost, traceable decisions and honest answers. No prior LangGraph experience is
+required; its concepts are introduced as the patterns need them. Working code is provided
+throughout; the teaching focuses on why each design choice is made and when each pattern is worth
+its cost. Tech leads deciding which pattern a use case actually needs will find it useful too.
+
+### A note on data
+
+The project uses SEC EDGAR, the free public database of US company filings: the narrative text of
+annual reports (10-Ks) and the financial figures companies report in machine-readable form (XBRL).
+A prepared dataset covering a handful of large US companies ships with the course, so there is
+nothing to buy and nothing to scrape. The patterns themselves are domain-agnostic: they transfer
+directly to legal, compliance, customer support or any domain where an agent has to research before
+it answers.
+
+### Technology stack
+
+- **LangGraph** for every pattern, with LangChain for model and tool integrations.
+- **LLMs from several providers** (OpenAI, Azure OpenAI, Anthropic, or a local model through
+  Ollama). The provider is a configuration setting, so the same graphs run on any of them and you
+  can compare models on the same questions.
+- **Neo4j** as the graph that holds the filings, with vector and full-text search for retrieval,
+  and as the store for the agent's traces and long-term memory.
+- **Neo4j Agent Memory** (`neo4j-agent-memory`, from Neo4j Labs), tested alongside the memory we
+  build by hand.
+- **Python** and **Pydantic** for typed state and structured model outputs, with the data coming
+  from **SEC EDGAR**.
+
+### Course structure
+
+**Module 1 — Workflows, agents and the anatomy of a LangGraph graph (~35 min)**
+We'll start by separating workflows, where the path is fixed in code, from agents, where the model
+chooses it, and see why that choice is a design decision rather than a fashion. Then we'll take a
+one-shot RAG pipeline and rebuild it as a LangGraph graph, naming every building block as it
+appears: typed state, nodes as plain functions, conditional edges, compilation and streaming, and
+the two state pitfalls that catch almost everyone. The result works on simple lookups and visibly
+fails on anything that needs more than one step, which sets up everything that follows.
+
+**Module 2 — ReAct: from the classic tool loop to an agent that tracks its own progress (~40 min)**
+We'll build the canonical ReAct agent twice, first with the prebuilt agent and then as a
+hand-written loop, adding the guards real use demands: round limits, duplicate-call detection, and
+tool descriptions that serve as the only tool prompt. Then we'll watch it break on longer
+questions, as raw tool output piles up in the context, and rebuild it as separate strategy, execute
+and evaluate steps that keep a compact working knowledge instead of an ever-growing message
+history. Same tools, same questions: fewer rounds and better answers.
+
+**Module 3 — Agents that review and plan: reflection and plan-and-execute (~55 min)**
+Reflection works when it is a second opinion, not a second attempt at the same prompt. We'll
+implement a generator and an independent reviewer that returns a typed verdict (accept, partial,
+retry the research, retry the answer, give up), with Python routing the verdict and enforcing retry
+budgets. Then we'll put two plan-and-execute designs side by side: the classic plan, execute and
+replan loop, and a split-call design where a single plan is validated in code, sub-questions run
+as parallel ReAct loops, and part of the budget is reserved so the answer and its review always get
+their turn. We'll compare both on a multi-year question, in coverage and in cost.
+
+**Module 4 — Agentic memory, and choosing the right pattern (~30 min)**
+Memory is four things, not one, and we'll implement each: working memory in the graph state,
+thread memory with checkpoints and human-in-the-loop interrupts, an episodic trace of every
+decision stored in Neo4j, and procedural memory as playbooks the agent learns from its own runs.
+We'll then test Neo4j's agent memory library against the memory we built by hand, to see what
+adopting a library gives you and what it takes out of your control. We'll close with an honest
+evaluation, in which learned memory made the agent faster but
+not better, and with a decision tree for choosing the right pattern for your own use case.
 
 ## Short description (for cards and social posts, under 300 characters)
 
@@ -56,19 +137,16 @@ memory), each first in textbook form and then in the version that held up in pro
 - Measure whether a pattern helped: budgets, call counts and A/B comparisons rather than
   impressions.
 
-## Who this is for
-
-Python developers and ML/AI engineers who have called an LLM API and built a basic RAG or chatbot,
-and now need agents that behave predictably: bounded cost, traceable decisions, honest "I don't
-know" answers. Useful for tech leads who must decide which pattern a use case actually needs.
-
 ## Prerequisites
 
 - Comfortable with Python 3.11+, type hints and Pydantic models
 - Basic familiarity with LLM APIs (chat messages, tool calling, structured output)
 - Helpful but not required: LangChain basics, a graph database such as Neo4j
-- Laptop with Python and Docker; an API key for one supported LLM provider (Azure OpenAI, OpenAI,
-  Anthropic, or a local Ollama model)
+- Laptop with Python 3.11+ and either Docker or a free Neo4j cloud instance
+- An API key for one supported LLM provider (OpenAI, Azure OpenAI, Anthropic), or a local Ollama
+  model
+- No data subscription: the prepared dataset ships with the companion repository and loads with
+  one command; embeddings run locally
 
 ## Key takeaways
 
@@ -80,19 +158,6 @@ know" answers. Useful for tech leads who must decide which pattern a use case ac
    own instructions, and the retries it may request, is what makes it work.
 4. **Memory is four things, not one.** Each has its own storage, lifetime and failure mode.
 5. **Every pattern costs calls.** Know what it buys you; sometimes the answer is "nothing".
-
-## Outline at a glance
-
-| # | Segment | Duration |
-|---|---|---|
-| 0 | Workflows vs agents; the LangGraph mental model | 10 min |
-| 1 | The fixed workflow: identifying the key elements | 25 min |
-| 2 | ReAct: the classic loop, then decide / execute / evaluate as separate nodes | 40 min |
-| — | Break | 10 min |
-| 3 | Reflection: generator and reviewer as two calls, routing in code | 25 min |
-| 4 | Plan-and-execute: replanning loop vs split-call execution | 35 min |
-| 5 | Agentic memory: working, thread, episodic, procedural | 30 min |
-| 6 | Wrap-up: choosing a pattern; Q&A | 5 min |
 
 ## About the author
 

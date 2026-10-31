@@ -1,0 +1,82 @@
+{
+ "fields": [
+  "cik",
+  "name",
+  "ticker",
+  "exchange"
+ ],
+ "data": [
+  [
+   320193,
+   "Apple Inc.",
+   "AAPL",
+   "Nasdaq"
+  ],
+  [
+   789019,
+   "MICROSOFT CORP",
+   "MSFT",
+   "Nasdaq"
+  ],
+  [
+   1018724,
+   "AMAZON COM INC",
+   "AMZN",
+   "Nasdaq"
+  ],
+  [
+   2488,
+   "ADVANCED MICRO DEVICES INC",
+   "AMD",
+   "Nasdaq"
+  ],
+  [
+   104169,
+   "Walmart Inc.",
+   "WMT",
+   "Nasdaq"
+  ],
+  [
+   21344,
+   "COCA COLA CO",
+   "KO",
+   "NYSE"
+  ],
+  [
+   2012383,
+   "BlackRock, Inc.",
+   "BLK",
+   "NYSE"
+  ],
+  [
+   936468,
+   "LOCKHEED MARTIN CORP",
+   "LMT",
+   "NYSE"
+  ],
+  [
+   1512673,
+   "Block, Inc.",
+   "XYZ",
+   "NYSE"
+  ],
+  [
+   764478,
+   "BEST BUY CO INC",
+   "BBY",
+   "NYSE"
+  ],
+  [
+   1590364,
+   "FTAI Aviation Ltd.",
+   "FTAI",
+   "Nasdaq"
+  ],
+  [
+   1045810,
+   "NVIDIA CORP",
+   "NVDA",
+   "Nasdaq"
+  ]
+ ]
+}

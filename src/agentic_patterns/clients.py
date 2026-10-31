@@ -1,10 +1,11 @@
-"""Cached factories for the chat model and the Neo4j driver.
+"""Cached factories for the chat model and the Neo4j driver, and `run_query` for Cypher.
 
 The provider is a setting (`LLM_PROVIDER`), never a choice made in pattern code: every module
 asks for `get_llm()` and works with whichever chat model comes back. Provider packages are
 imported lazily, so a learner only needs credentials for the provider they use."""
 
 from functools import lru_cache
+from typing import Any
 
 from langchain_core.language_models import BaseChatModel
 from neo4j import Driver, GraphDatabase
@@ -62,3 +63,11 @@ def get_driver() -> Driver:
     return GraphDatabase.driver(
         settings.neo4j_uri, auth=(settings.neo4j_username, _secret(settings.neo4j_password))
     )
+
+
+def run_query(cypher: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Run `cypher` on the course database (`NEO4J_DATABASE`) and return the rows as dicts."""
+    records, _, _ = get_driver().execute_query(
+        cypher, params or {}, database_=settings.neo4j_database
+    )
+    return [record.data() for record in records]

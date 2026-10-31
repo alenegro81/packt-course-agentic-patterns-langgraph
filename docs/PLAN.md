@@ -34,7 +34,7 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
 
 | ID | Decision | Suggested |
 |---|---|---|
-| D1d | Is `data/processed/` committed or a release asset? | Decide once its size is measured (estimate ~15 MB raw) |
+| D1d | Is `data/processed/` committed or a release asset? | Measured: 13 MB (chunks 5.8 MB, facts 6.8 MB) |
 | D9 | Does `docs/` ship in the learner repository? | The previous course git-ignored it. Here it is tracked for now; `SOURCE_MAP.md` contains local paths, so decide before publishing |
 
 ---
@@ -51,26 +51,42 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
       `CLAUDE.md`, `.marprc.yml`), course name and footer changed
 - [x] `.venv` created, `poetry install` clean, unit tests and ruff pass
 - [x] Settle D1a, D1b, D1c ([ADR-0003](adr/0003-dataset-scope-delivery-embeddings.md))
-- [ ] `agentic_patterns/edgar/`: port graphrag-benchmark `services/edgar/` (client, rate limiter,
-      cache, CIK resolution, submissions, company facts), with its fixture-based unit tests
-      (`grb` `tests/test_edgar_*.py`, `tests/edgar_fakes.py`) and one `e2e` connectivity test
-- [ ] 10-K HTML → Item-tagged chunks (≤ ~450 bge-small tokens) → Neo4j (simplified port of `grb`
-      `services/document_service.py` and `document_items.py`); schema bootstrap
-- [ ] `scripts/build_dataset.py`: `fetch` (EDGAR → `data/processed/`: chunks JSONL, annual facts)
-      and `load` (offline → Neo4j, `fastembed` embeddings, vector index sized from the model); ship
-      `data/processed/` (D1a/D1b/D1c, ADR-0003)
+- [x] `agentic_patterns/edgar/`: port graphrag-benchmark `services/edgar/` (client, rate limiter,
+      cache, CIK resolution, submissions, company facts, inline-XBRL clean-up), with its
+      fixture-based unit tests (`grb` `tests/test_edgar_*.py`, `tests/edgar_fakes.py`) and live
+      `e2e` checks (`tests/e2e/test_edgar_e2e.py`; not yet run, needs `EDGAR_USER_AGENT`)
+- [x] 10-K HTML → Item sections → chunks ≤ 450 bge-small tokens: a simple chunker
+      (`dataset/chunking.py`), not a port of the `grb` chunker; graph schema and indexes
+      ([ADR-0004](adr/0004-course-graph-schema-and-chunking.md), proposed)
+- [x] `scripts/build_dataset.py` `fetch` / `load` (`dataset/fetch.py`, `dataset/load.py`),
+      `fastembed` embeddings (`embeddings.py`), vector index sized from the model
+- [x] Run `fetch` and `load` (2026-10-31): 15 filings, 356 sections, 3,109 chunks, 959
+      concepts, 12,323 facts; `data/processed/` is 13 MB (fetch 21 s, load 108 s)
+- [ ] Settle D1d (13 MB measured) and ship `data/processed/`
 - [ ] `agentic_patterns/common/tools.py`: the shared tool set (semantic and fulltext search,
       section/page fetch, company facts by concept and year, concept search), docstrings as the
       only tool prompt `[S2.3]`
 - [ ] A fixed question set (5–6 questions: single fact, multi-hop, multi-year, unanswerable) used
       by every module
 
-## Module 1 — Fixed workflow ⬜
+## Module 1 — Fixed workflow 🚧
 
-- [ ] `m1_workflow/baseline.py`: four functions `[S1.1]`
-- [ ] `m1_workflow/graph.py`: the same as a `StateGraph`, conditional skip on empty retrieval
-- [ ] Demo of the two state gotchas `[S1.4]`
-- [ ] `notebooks/module_01_workflow.ipynb`; `slides/modules/module_01_workflow.md`
+Graph composition lives in the notebook; `src/` holds only reusable utilities (instructor's
+decision, 2026-10-31). `m1_workflow/` stays empty for now.
+
+- [x] `notebooks/module_01_workflow.ipynb` §1.0 setup: library versions, `check_setup()`
+      (LLM, Neo4j, course graph, EDGAR), the classes table, a first look at the course graph
+- [x] §1.1 hello world (`START → call_llm → END`, `invoke`, `stream`), pitfall 1 (undeclared keys)
+      `[S1.4]`
+- [x] §1.2 conditional edges: deterministic triage, then LLM triage with structured output and
+      `next` `[S1.3]`, `[S1.5]`; pitfall 2 (writes in a router) `[S1.4]`
+- [x] §1.3 non-LLM nodes: company snapshot (EDGAR API + Neo4j in parallel, reducer,
+      `RetryPolicy`, `partial`); pitfall 3 (parallel writes without a reducer)
+- [x] Whole notebook run live (Neo4j, EDGAR, Ollama `gpt-oss:20b`), 2026-10-31
+- [ ] Run it once more on the workshop provider (Azure OpenAI `gpt-5.4-mini`)
+- [ ] §1.4 one-shot RAG: baseline as four functions `[S1.1]`, then the graph (analyse → parallel
+      retrieval → evidence check → generate / insufficient); "when a graph is overkill" `[S1.6]`
+- [ ] `slides/modules/module_01_workflow.md`
 
 ## Module 2 — ReAct ⬜
 
@@ -110,7 +126,10 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
 - [ ] Thread memory: `InMemorySaver`, `interrupt()` and `Command(resume=...)`, one-node vs two-node
       version `[S5.2]`
 - [ ] Episodic memory: reduced trace schema in Neo4j, writer called from every node, five audit
-      queries `[S5.3]`; build-vs-adopt slide `[S5.4]`
+      queries `[S5.3]`
+- [ ] Neo4j Agent Memory (`neo4j-agent-memory`, Neo4j Labs) tested against the hand-built memory,
+      behind a thin port, with extraction and enrichment off `[S5.4]` (promised in the course
+      brief; version to pin when implemented)
 - [ ] Procedural memory: curate graph (reflector → curator → operations) and guidance graph
       (classify → extract with source ids) on LangGraph `Store`, then on Neo4j `[S5.5]`
 - [ ] Evaluation notebook: guidance off vs on over the question set; slide with the original

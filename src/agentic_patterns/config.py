@@ -1,17 +1,24 @@
 """Course settings, read from `.env`. Import `settings` from here; never read `os.environ`
-directly in course code."""
+directly in course code.
+
+`.env` and a relative `DATA_DIR` are resolved against the project root, not the working
+directory, so notebooks (run from `notebooks/`) and scripts see the same settings."""
 
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 LlmProvider = Literal["openai", "azure_openai", "anthropic", "ollama"]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT / ".env", env_file_encoding="utf-8", extra="ignore"
+    )
 
     # LLM
     llm_provider: LlmProvider = "openai"
@@ -38,7 +45,15 @@ class Settings(BaseSettings):
     edgar_user_agent: str = ""
     edgar_requests_per_second: float = 5.0
 
+    # Local embeddings (ADR-0003): fastembed ONNX model, downloaded once into <DATA_DIR>/models
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+
     data_dir: Path = Path("data")
+
+    @field_validator("data_dir")
+    @classmethod
+    def _from_project_root(cls, value: Path) -> Path:
+        return value if value.is_absolute() else PROJECT_ROOT / value
 
 
 settings = Settings()
