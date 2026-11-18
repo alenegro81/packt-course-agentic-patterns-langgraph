@@ -1,6 +1,6 @@
 # Status
 
-**Last updated:** 2026-11-18 · **Current module:** 1 (§1.0–§1.4 done; slides and timing left)
+**Last updated:** 2026-11-18 · **Current module:** 2 (Module 1 §1.0–§1.4 done; its slides and timing deferred)
 
 ## Done
 
@@ -58,12 +58,20 @@
 
 ## Next session: start here
 
-1. Module 1 slides (`slides/modules/module_01_workflow.md`; read `slides/CLAUDE.md` first).
-2. Timing: the outline gives segment 1 25 minutes; §1.0–§1.4 is clearly more. Decide what is
-   shown live, what is skimmed, and what moves to self-study (postponed by the instructor).
-3. Review ADR-0004 (proposed); settle D1d (13 MB).
-4. Module 2 needs `common/tools.py`: wrap `common/retrieval.py` as tools (docstrings as the only
-   tool prompt) and add fulltext chunk search and section fetch.
+Module 2 (ReAct). Module 1 slides and timing are deferred by the instructor (2026-11-18).
+
+1. Read the Module 2 entries in `docs/SOURCE_MAP.md` (`[S2.1]`–`[S2.8]`) and their source files,
+   and segment 2 in `docs/COURSE_OUTLINE.md`.
+2. Open question: Module 1 keeps graph composition in the notebook (PLAN.md), but the Module 2
+   checklist lists `m2_react/*.py` files. Decide where Module 2's graphs live.
+3. `common/tools.py`: wrap `common/retrieval.py` as tools (docstrings as the only tool prompt)
+   and add fulltext chunk search and section fetch; `MODULE_2_TOOLS` / `MODULE_2_STRATEGY_PROMPT`.
+4. Propose state, schemas and node signatures for 2a (prebuilt, hand-written loop) and 2b
+   (strategy / execute / evaluate / answer) for review before writing code.
+
+Deferred: Module 1 slides (`slides/modules/module_01_workflow.md`; read `slides/CLAUDE.md`
+first) and timing (segment 1 has 25 minutes; §1.0–§1.4 takes more). Review ADR-0004 (proposed);
+settle D1d (13 MB).
 
 ## Provisional decisions to confirm
 
