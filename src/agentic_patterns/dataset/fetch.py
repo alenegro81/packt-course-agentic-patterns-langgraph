@@ -2,10 +2,14 @@
 
 For each course company:
 
-* the 10-K of each year in `TEXT_YEARS` (matched on its fiscal year, see `edgar.submissions`),
-  turned into Item sections and chunks (`dataset.chunking`);
+* the 10-K of each year in `TEXT_YEARS`, turned into Item sections and chunks
+  (`dataset.chunking`);
 * every annual XBRL company fact for `FACT_YEARS`, as originally reported, plus a record per
   concept (name, label, description) for concept search.
+
+Fiscal years are named as each company names them (ADR-0005): Walmart's year to 2025-01-31 is
+its fiscal 2025, Home Depot's year to 2025-02-02 its fiscal 2024. The offset from the EDGAR
+layer's calendar naming comes from the company's own facts (`fiscal_year_naming_offset`).
 
 Output is JSON Lines, one file per node type, so `load` needs neither EDGAR nor the network
 (except for the one-time embedding model download). Needs `EDGAR_USER_AGENT`; filings are cached
@@ -34,7 +38,7 @@ from agentic_patterns.edgar import (
     FilingPeriod,
     annual_facts,
     find_filing,
-    fiscal_year_of,
+    fiscal_year_naming_offset,
     get_edgar_client,
     load_company_facts,
     load_submissions,
@@ -96,13 +100,13 @@ class Records:
 def filing_records(
     company: CourseCompany,
     filing: Filing,
+    fiscal_year: int,
     html: bytes,
     chunker: Callable[[Any], list[str]],
 ) -> Records:
-    """The Filing, its Item sections and their chunks. Chunk `sequence` runs across the whole
-    filing, so (filing, sequence) gives document order."""
+    """The Filing for `fiscal_year` (the company's naming), its Item sections and their chunks.
+    Chunk `sequence` runs across the whole filing, so (filing, sequence) gives document order."""
     assert filing.period_date is not None
-    fiscal_year = fiscal_year_of(filing.period_date)
     out = Records()
     out.filings.append({
         "accession_number": filing.accession_number,
@@ -153,7 +157,6 @@ def fact_record(company: CourseCompany, fact: AnnualFact) -> dict[str, Any]:
         "label": fact.label,
         "unit": fact.unit,
         "fiscal_year": fact.fiscal_year,
-        "company_fiscal_year": fact.company_fiscal_year,
         "period_start": fact.start.isoformat() if fact.start else None,
         "period_end": fact.end.isoformat(),
         "value": fact.value,
@@ -166,15 +169,18 @@ def fact_record(company: CourseCompany, fact: AnnualFact) -> dict[str, Any]:
 
 
 def fact_records(
-    company: CourseCompany, payload: dict[str, Any], fiscal_years: Iterable[int] = FACT_YEARS
+    company: CourseCompany,
+    payload: dict[str, Any],
+    fiscal_years: Iterable[int] = FACT_YEARS,
+    naming_offset: int = 0,
 ) -> Records:
     """Every concept with at least one annual value in `fiscal_years`: one concept record and one
-    fact per (unit, fiscal year)."""
+    fact per (unit, fiscal year). Years are named with `naming_offset` (see `annual_facts`)."""
     years = tuple(fiscal_years)
     out = Records()
     for taxonomy in FACT_TAXONOMIES:
         for name, data in payload.get("facts", {}).get(taxonomy, {}).items():
-            facts = annual_facts(payload, f"{taxonomy}:{name}", years)
+            facts = annual_facts(payload, f"{taxonomy}:{name}", years, naming_offset)
             if not facts:
                 continue
             out.concepts.append({
@@ -197,6 +203,8 @@ def fetch_company(
     client: EdgarClient, company: CourseCompany, chunker: Callable[[Any], list[str]]
 ) -> Records:
     submissions = load_submissions(client, company.cik)
+    payload = load_company_facts(client, company.cik)
+    offset = fiscal_year_naming_offset(payload) or 0
     out = Records()
     out.companies.append({
         "cik": company.cik,
@@ -207,14 +215,16 @@ def fetch_company(
         "group": company.group,
     })
     for year in TEXT_YEARS:
-        filing = find_filing(client, submissions, "10-K", FilingPeriod(fiscal_year=year))
+        # find_filing names years by the calendar year they end in
+        period = FilingPeriod(fiscal_year=year + offset)
+        filing = find_filing(client, submissions, "10-K", period)
         logger.info("%s FY%d 10-K: %s", company.ticker, year, filing.url)
-        records = filing_records(company, filing, client.get_bytes(filing.url), chunker)
+        records = filing_records(company, filing, year, client.get_bytes(filing.url), chunker)
         logger.info(
             "  %d sections, %d chunks", len(records.sections), len(records.chunks)
         )
         out.extend(records)
-    out.extend(fact_records(company, load_company_facts(client, company.cik)))
+    out.extend(fact_records(company, payload, naming_offset=offset))
     logger.info("%s: %d concepts, %d facts", company.ticker, len(out.concepts), len(out.facts))
     return out
 

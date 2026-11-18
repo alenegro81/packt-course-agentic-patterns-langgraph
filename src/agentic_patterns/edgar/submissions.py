@@ -7,7 +7,7 @@ filers push their older 10-Ks out of it within months, so older history is read 
 
 Fiscal periods (ADR-0003): a fiscal year is the calendar year in which it ends (Walmart's
 FY2018 ends 2018-01-31), except that 52/53-week years ending in the first week of January belong
-to the previous year. Quarters are fiscal quarters, placed using the company's `fiscalYearEnd`
+to the previous year. (The course dataset renames them as each company does: ADR-0005.) Quarters are fiscal quarters, placed using the company's `fiscalYearEnd`
 (Best Buy's Q2 FY2024 ends in July 2023).
 
 Adapted from graphrag-benchmark `services/edgar/submissions.py`.

@@ -1,6 +1,6 @@
 # Status
 
-**Last updated:** 2026-10-31 · **Current module:** 1 (§1.0–§1.3 run live; dataset built)
+**Last updated:** 2026-11-18 · **Current module:** 1 (§1.0–§1.4 done; slides and timing left)
 
 ## Done
 
@@ -48,21 +48,22 @@
   triage is right on all five questions. The Costco demo in §1.3 now passes the ticker `COST`:
   the resolver rejects a bare "Costco" (fuzzy score 1.25 < 1.5).
 
+- 2026-11-18: fiscal years renamed as each company names them (ADR-0005, supersedes that part
+  of ADR-0003); dataset rebuilt (3,131 chunks, 12,334 facts). `out_of_scope` added to the honest
+  statuses (CLAUDE.md). §1.3 figures limited to `TEXT_YEARS`. New `common/retrieval.py` and
+  `common/questions.py` (6 questions) with unit tests. §1.4 written and run live on Azure OpenAI
+  `gpt-5.4-mini`: baseline fails the comparison (q4) as intended; the graph gets the expected
+  status on all six questions. The notebook generator script is gone: the notebook is now edited
+  directly (outputs never saved).
+
 ## Next session: start here
 
-1. Finish the Azure OpenAI settings in `.env` (endpoint) and run the notebook on
-   `gpt-5.4-mini`. Review ADR-0004; settle D1d (13 MB).
-2. For §1.4, mind what the live run showed: consecutive 10-Ks repeat risk-factor paragraphs, so
-   vector search returns near-duplicates across years (filter by year or deduplicate);
-   Home Depot names its years one behind ours ("fiscal 2024" ends Feb 2025 = our FY2025), as in
-   ADR-0003; the model's own arithmetic in briefs is unreliable (the HD brief claimed an 8% CAGR
-   for ~4%), so growth rates belong in Python.
-3. §1.3 `fetch_figures` takes the latest three years from the live API (FY2024–FY2026), which
-   goes beyond the dataset's FY2025 and will drift; consider limiting it to `FACT_YEARS`.
-4. §1.4 one-shot RAG: needs the retrieval utilities (`vector_search`, facts lookup) and the
-   question set. Open points for it: status for out-of-scope questions (`out_of_scope`, used in
-   §1.2, vs `insufficient_evidence`), and whether a bounded "widen the search" loop belongs in
-   the fixed workflow. Timing of Module 1 postponed by the instructor.
+1. Module 1 slides (`slides/modules/module_01_workflow.md`; read `slides/CLAUDE.md` first).
+2. Timing: the outline gives segment 1 25 minutes; §1.0–§1.4 is clearly more. Decide what is
+   shown live, what is skimmed, and what moves to self-study (postponed by the instructor).
+3. Review ADR-0004 (proposed); settle D1d (13 MB).
+4. Module 2 needs `common/tools.py`: wrap `common/retrieval.py` as tools (docstrings as the only
+   tool prompt) and add fulltext chunk search and section fetch.
 
 ## Provisional decisions to confirm
 

@@ -1,6 +1,7 @@
 """The companies and fiscal years the course dataset covers (ADR-0003).
 
 Fixed years, never "the latest N", so the expected answers to the question set do not drift.
+Years are named as each company names them (ADR-0005).
 """
 
 import re

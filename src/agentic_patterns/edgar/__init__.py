@@ -19,8 +19,10 @@ from agentic_patterns.edgar.companyfacts import (
     annual_facts,
     annual_facts_with_equivalents,
     equivalent_concepts,
+    expand_concept_query,
     fiscal_year_naming_offset,
     load_company_facts,
+    metric_concepts,
     search_concepts,
 )
 from agentic_patterns.edgar.html import strip_hidden_ixbrl
@@ -42,7 +44,7 @@ __all__ = [
     "KNOWN_CIKS", "AnnualFact", "CikMatch", "CikResolver", "CompanySubmissions", "ConceptInfo",
     "DocumentFetcher", "EdgarClient", "EdgarConfigError", "Filing", "FilingNotFoundError",
     "FilingPeriod", "annual_facts", "annual_facts_with_equivalents", "equivalent_concepts",
-    "find_filing", "fiscal_year_naming_offset", "fiscal_year_of", "get_cik_resolver",
-    "get_edgar_client", "is_immutable_url", "load_company_facts", "load_submissions",
-    "normalize_cik", "pad_cik", "parse_period", "search_concepts", "strip_hidden_ixbrl",
+    "expand_concept_query", "find_filing", "fiscal_year_naming_offset", "fiscal_year_of",
+    "get_cik_resolver", "get_edgar_client", "is_immutable_url", "load_company_facts",
+    "load_submissions", "metric_concepts", "normalize_cik", "pad_cik", "parse_period", "search_concepts", "strip_hidden_ixbrl",
 ]

@@ -80,7 +80,8 @@ docs/              # course planning: STATUS, PLAN, SOURCE_MAP, OUTLINE, BRIEF, 
   `oneOf`.
 - **Tool docstrings are the only tool prompt.** Strategy prompts carry sequencing hints only. Each
   module binds exactly the tools its prompt mentions (`MODULE_N_TOOLS` / `MODULE_N_STRATEGY_PROMPT`).
-- **Honest statuses:** `answered`, `partial` (with covered and missing items), `insufficient_evidence`.
+- **Honest statuses:** `answered`, `partial` (with covered and missing items), `insufficient_evidence`,
+  `out_of_scope` (a company or question the course data does not cover; decided before retrieval).
 - The provider is a setting, never chosen in pattern code: always `get_llm()`.
 - Unit-test every pure routing and validation function (routers, `validate_plan`, waves, budgets).
 

@@ -49,6 +49,14 @@ def test_fact_records_keep_window_concepts_and_us_gaap_dei_only():
     assert fact["accession_number"] == "A-2024"
 
 
+def test_fact_records_name_years_with_the_offset():
+    # a Home Depot style company: the year ending 2024-01-31 is its fiscal 2023
+    out = fact_records(WALMART, _facts_payload(), fiscal_years=[2023], naming_offset=1)
+    [fact] = out.facts
+    assert (fact["fiscal_year"], fact["value"]) == (2023, 648.1)
+    assert fact["id"].endswith(":USD:2023")
+
+
 def test_filing_records_number_chunks_across_sections():
     filing = Filing(
         cik=WALMART.cik, accession_number="0000104169-24-000056", form="10-K",
@@ -57,7 +65,7 @@ def test_filing_records_number_chunks_across_sections():
     html = b"""<div>FORM 10-K</div>
       <div>Item 1. Business</div><div>We sell groceries.</div>
       <div>Item 7. MD&amp;A</div><div>Sales grew.</div>"""
-    out = filing_records(WALMART, filing, html, chunker=lambda s: s.text.splitlines())
+    out = filing_records(WALMART, filing, 2024, html, chunker=lambda s: s.text.splitlines())
 
     assert out.filings[0]["fiscal_year"] == 2024
     assert out.filings[0]["url"].endswith("/104169/000010416924000056/wmt.htm")

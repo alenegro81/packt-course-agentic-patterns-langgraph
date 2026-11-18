@@ -132,3 +132,17 @@ def test_fiscal_year_naming_offset():
     ]}}}}}
     assert fiscal_year_naming_offset(facts) == 1
     assert fiscal_year_naming_offset({"facts": {}}) is None
+
+
+def test_annual_facts_named_as_the_company_does():
+    def fact(end, start, val):
+        return {"start": start, "end": end, "val": val, "accn": f"a-{end}", "fy": 0, "fp": "FY",
+                "form": "10-K", "filed": end[:4] + "-03-20"}
+
+    facts = {"facts": {"us-gaap": {"NetIncomeLoss": {"units": {"USD": [
+        fact("2024-01-28", "2023-01-30", 15.1),
+        fact("2025-02-02", "2024-01-29", 14.8),
+    ]}}}}}
+    assert [f.fiscal_year for f in annual_facts(facts, "NetIncomeLoss")] == [2024, 2025]
+    named = annual_facts(facts, "NetIncomeLoss", fiscal_years=[2024], naming_offset=1)
+    assert [(f.fiscal_year, f.value) for f in named] == [(2024, 14.8)]

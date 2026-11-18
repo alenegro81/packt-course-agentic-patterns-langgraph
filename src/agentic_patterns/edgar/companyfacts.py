@@ -106,10 +106,14 @@ def _annual_entries(entries: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def annual_facts(
-    facts: dict[str, Any], concept: str, fiscal_years: Sequence[int] = ()
+    facts: dict[str, Any], concept: str, fiscal_years: Sequence[int] = (), naming_offset: int = 0
 ) -> list[AnnualFact]:
     """The value of `concept` for each fiscal year, as originally reported in a 10-K, oldest
-    first; all years with a value when `fiscal_years` is empty."""
+    first; all years with a value when `fiscal_years` is empty.
+
+    Years are named by the calendar year they end in (`fiscal_year_of`); pass the company's
+    `fiscal_year_naming_offset` to name them as the company does instead (Home Depot's year to
+    2025-02-02 is then 2024, as in its 10-K). `fiscal_years` uses the same naming."""
     found = _concept(facts, concept)
     if found is None:
         return []
@@ -119,7 +123,7 @@ def annual_facts(
     for unit, entries in (data.get("units") or {}).items():
         by_year: dict[int, list[dict[str, Any]]] = {}
         for e in _annual_entries(entries):
-            by_year.setdefault(fiscal_year_of(e["_end"]), []).append(e)
+            by_year.setdefault(fiscal_year_of(e["_end"]) - naming_offset, []).append(e)
         for fy, rows in by_year.items():
             if fiscal_years and fy not in fiscal_years:
                 continue
@@ -219,15 +223,48 @@ def equivalent_concepts(concept: str) -> list[str]:
     return []
 
 
+# Analyst names of common line items -> the preferred concept of their EQUIVALENT_CONCEPTS group
+_REVENUE = "RevenueFromContractWithCustomerExcludingAssessedTax"
+_CAPEX = "PaymentsToAcquirePropertyPlantAndEquipment"
+METRIC_CONCEPTS: dict[str, str] = {
+    "revenue": _REVENUE, "revenues": _REVENUE, "sales": _REVENUE, "net sales": _REVENUE,
+    "total revenue": _REVENUE,
+    "cost of revenue": "CostOfRevenue", "cost of sales": "CostOfRevenue",
+    "gross profit": "GrossProfit",
+    "operating income": "OperatingIncomeLoss",
+    "net income": "NetIncomeLoss", "earnings": "NetIncomeLoss", "profit": "NetIncomeLoss",
+    "operating cash flow": "NetCashProvidedByUsedInOperatingActivities",
+    "cash from operations": "NetCashProvidedByUsedInOperatingActivities",
+    "capex": _CAPEX, "capital expenditure": _CAPEX, "capital expenditures": _CAPEX,
+    "capital spending": _CAPEX,
+    "r&d": "ResearchAndDevelopmentExpense",
+    "research and development": "ResearchAndDevelopmentExpense",
+    "buybacks": "PaymentsForRepurchaseOfCommonStock",
+    "share repurchases": "PaymentsForRepurchaseOfCommonStock",
+    "dividends": "PaymentsOfDividendsCommonStock",
+    "dividends paid": "PaymentsOfDividendsCommonStock",
+}
+
+
+def metric_concepts(metric: str) -> list[str]:
+    """The concepts that report `metric` when it is a common line item ("capex", "Net income"),
+    preferred first; [] for anything else."""
+    head = METRIC_CONCEPTS.get(" ".join(metric.lower().split()))
+    return [head, *equivalent_concepts(head)] if head else []
+
+
 def annual_facts_with_equivalents(
-    facts: dict[str, Any], concept: str, fiscal_years: Sequence[int] = ()
+    facts: dict[str, Any], concept: str, fiscal_years: Sequence[int] = (), naming_offset: int = 0
 ) -> list[AnnualFact]:
     """`annual_facts` for `concept`, completed year by year from its equivalents (in order) when
     it has no value; each AnnualFact keeps the concept it was actually reported under."""
-    found = annual_facts(facts, concept, fiscal_years)
+    found = annual_facts(facts, concept, fiscal_years, naming_offset)
     covered = {f.fiscal_year for f in found}
     for other in equivalent_concepts(concept):
-        extra = [f for f in annual_facts(facts, other, fiscal_years) if f.fiscal_year not in covered]
+        extra = [
+            f for f in annual_facts(facts, other, fiscal_years, naming_offset)
+            if f.fiscal_year not in covered
+        ]
         found += extra
         covered |= {f.fiscal_year for f in extra}
         if fiscal_years and covered >= set(fiscal_years):
@@ -265,7 +302,9 @@ def _words(text: str) -> set[str]:
     return out
 
 
-def _expand_query(query: str) -> str:
+def expand_concept_query(query: str) -> str:
+    """`query` plus the XBRL wording of the analyst terms it contains ("capex" -> "payments
+    acquire purchase property plant equipment")."""
     lowered = query.lower()
     extra = [v for k, v in _SYNONYMS.items() if re.search(rf"\b{re.escape(k)}\b", lowered)]
     return " ".join([query, *extra])
@@ -275,7 +314,7 @@ def search_concepts(facts: dict[str, Any], query: str, top_k: int = 15) -> list[
     """Concepts ranked by the share of the query's words (after synonyms such as capex ->
     'payments to acquire property, plant and equipment') found in their name or label, with a
     small weight for the description; concepts with annual 10-K values rank first on ties."""
-    words = _words(_expand_query(query))
+    words = _words(expand_concept_query(query))
     if not words:
         return []
     scored: list[tuple[float, ConceptInfo]] = []

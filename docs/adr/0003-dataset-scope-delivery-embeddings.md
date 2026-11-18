@@ -41,7 +41,8 @@ labels) carry over.
 - **Text:** 10-K primary documents for FY2023–FY2025, three per company, fifteen in total.
 - **Fiscal-year naming** follows graphrag-benchmark (its ADR-0002): a fiscal year is the calendar
   year in which it ends, except that a 52/53-week year ending in the first week of January counts
-  towards the previous year. 10-Ks are matched on the `reportDate` year.
+  towards the previous year. 10-Ks are matched on the `reportDate` year. *Superseded by ADR-0005
+  (2026-11-18): the dataset names years as each company does; the EDGAR layer keeps this rule.*
 
 **D1b — Delivery: a two-stage build script plus a prepared snapshot.**
 
