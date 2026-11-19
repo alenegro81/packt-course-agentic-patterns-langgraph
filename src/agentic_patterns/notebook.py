@@ -94,6 +94,17 @@ def show_table(rows: list[dict[str, Any]], max_chars: int = 120) -> None:
     display(Markdown("\n".join(lines)))
 
 
+def show_source(*objects: Any) -> None:
+    """Show the source code of functions or classes kept in `src/`, so the notebook teaches the
+    one copy that later modules import."""
+    import inspect
+
+    from IPython.display import Markdown, display
+
+    code = "\n\n".join(inspect.getsource(obj).rstrip() for obj in objects)
+    display(Markdown(f"```python\n{code}\n```"))
+
+
 def show_graph(app: Any) -> None:
     """Draw a compiled graph. The PNG is rendered by the mermaid.ink web service; offline, the
     Mermaid source is shown instead (paste it into https://mermaid.live)."""

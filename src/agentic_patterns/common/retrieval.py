@@ -1,4 +1,5 @@
-"""Retrieval over the course graph: 10-K chunks by similarity, and reported figures by concept.
+"""Retrieval over the course graph: 10-K chunks by similarity, by Lucene query or by Item, and
+reported figures by concept.
 
 Plain functions that return plain data, with no model call: the building blocks of the one-shot
 RAG in Module 1 and of the tools in Module 2. Every function takes the query runner as a keyword
@@ -24,7 +25,7 @@ Runner = Callable[[str, dict[str, Any]], list[dict[str, Any]]]
 _CHUNK_FIELDS = """
 MATCH (s:Section)-[:HAS_CHUNK]->(c)
 RETURN c.id AS id, c.text AS text, c.ticker AS ticker, c.fiscal_year AS fiscal_year,
-       c.item AS item, s.title AS section, score
+       c.item AS item, s.title AS section, score, c.sequence AS sequence
 ORDER BY score DESC
 """
 
@@ -44,6 +45,35 @@ ORDER BY score DESC
 LIMIT $k
 """ + _CHUNK_FIELDS
 
+# Lucene query over the chunk text; filters applied to the matches
+FULLTEXT_SEARCH = """
+CALL db.index.fulltext.queryNodes('chunk_text', $query) YIELD node AS c, score
+WHERE ($tickers IS NULL OR c.ticker IN $tickers)
+  AND ($fiscal_years IS NULL OR c.fiscal_year IN $fiscal_years)
+WITH c, score
+ORDER BY score DESC
+LIMIT $k
+""" + _CHUNK_FIELDS
+
+# One Item of one 10-K in document order: `limit` chunks from position `start`, and the total
+SECTION_CHUNKS = """
+MATCH (:Company {ticker: $ticker})-[:FILED]->(:Filing {fiscal_year: $fiscal_year})
+      -[:HAS_SECTION]->(s:Section {item: $item})-[:HAS_CHUNK]->(c)
+WITH s, c
+ORDER BY c.sequence
+WITH s, collect(c) AS chunks
+RETURN size(chunks) AS total,
+       [c IN chunks[$start..$start + $limit] | c {.id, .text, .ticker, .fiscal_year, .item,
+        .sequence, section: s.title, score: 0.0}] AS chunks
+"""
+
+LIST_SECTIONS = """
+MATCH (:Company {ticker: $ticker})-[:FILED]->(:Filing {fiscal_year: $fiscal_year})
+      -[:HAS_SECTION]->(s:Section)
+RETURN s.item AS item, s.title AS title, s.chunk_count AS chunks
+ORDER BY s.order
+"""
+
 
 @dataclass(frozen=True)
 class RetrievedChunk:
@@ -54,11 +84,17 @@ class RetrievedChunk:
     item: str
     section: str
     score: float
+    sequence: int = 0  # position in the filing
 
     @property
     def source(self) -> str:
         """'WMT FY2025 10-K, Item 1A Risk Factors'."""
         return f"{self.ticker} FY{self.fiscal_year} 10-K, Item {self.item} {self.section}"
+
+    @property
+    def ref(self) -> str:
+        """'WMT FY2025 10-K Item 1A #0123': a short, readable citation handle for the model."""
+        return f"{self.ticker} FY{self.fiscal_year} 10-K Item {self.item} #{self.sequence:04d}"
 
 
 def vector_search(
@@ -95,6 +131,51 @@ def search_chunks(
     from agentic_patterns.embeddings import embed_query  # loads the ONNX model on first use
 
     return vector_search(embed_query(query), k, tickers, fiscal_years, run=run)
+
+
+def fulltext_chunks(
+    query: str,
+    k: int = 5,
+    tickers: Sequence[str] | None = None,
+    fiscal_years: Sequence[int] | None = None,
+    *,
+    run: Runner = run_query,
+) -> list[RetrievedChunk]:
+    """The `k` chunks that best match the Lucene `query`, optionally only from some companies
+    and fiscal years; best first. Invalid Lucene syntax raises the driver's `ClientError`."""
+    params = {
+        "query": query,
+        "k": k,
+        "tickers": list(tickers) if tickers is not None else None,
+        "fiscal_years": list(fiscal_years) if fiscal_years is not None else None,
+    }
+    return [RetrievedChunk(**row) for row in run(FULLTEXT_SEARCH, params)]
+
+
+def section_chunks(
+    ticker: str,
+    fiscal_year: int,
+    item: str,
+    start: int = 0,
+    limit: int = 6,
+    *,
+    run: Runner = run_query,
+) -> tuple[list[RetrievedChunk], int]:
+    """Up to `limit` chunks of Item `item` of `ticker`'s FY`fiscal_year` 10-K, in document order
+    from position `start`, and how many chunks the Item has (0 when there is no such Item)."""
+    params = {"ticker": ticker, "fiscal_year": fiscal_year, "item": item, "start": start,
+              "limit": limit}
+    rows = run(SECTION_CHUNKS, params)
+    if not rows:
+        return [], 0
+    return [RetrievedChunk(**c) for c in rows[0]["chunks"]], rows[0]["total"]
+
+
+def list_sections(
+    ticker: str, fiscal_year: int, *, run: Runner = run_query
+) -> list[dict[str, Any]]:
+    """The Items of `ticker`'s FY`fiscal_year` 10-K, in order: [{item, title, chunks}]."""
+    return run(LIST_SECTIONS, {"ticker": ticker, "fiscal_year": fiscal_year})
 
 
 def dedupe_chunks(chunks: Iterable[RetrievedChunk]) -> list[RetrievedChunk]:
@@ -154,6 +235,11 @@ class ReportedFact:
     def source(self) -> str:
         """'WMT FY2025 NetIncomeLoss (XBRL)'."""
         return f"{self.ticker} FY{self.fiscal_year} {self.concept} (XBRL)"
+
+    @property
+    def ref(self) -> str:
+        """'WMT FY2025 NetIncomeLoss': a short, readable citation handle for the model."""
+        return f"{self.ticker} FY{self.fiscal_year} {self.concept}"
 
     def display_value(self) -> str:
         """USD in millions ('$19,436M'); other units as reported."""

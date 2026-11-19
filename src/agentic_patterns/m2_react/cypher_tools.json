@@ -1,0 +1,37 @@
+[
+  {
+    "name": "list_filings",
+    "description": "List the 10-K filings loaded for one course company (WMT, HD, TSLA, MSFT, NVDA): fiscal year, period end, filing date and accession number. Use it to see which years of text exist before reading or searching them. Fiscal years are named as the company names them.",
+    "query": "MATCH (c:Company {ticker: $ticker})-[:FILED]->(f:Filing) RETURN f.fiscal_year AS fiscal_year, toString(f.period_end) AS period_end, toString(f.filing_date) AS filing_date, f.accession_number AS accession_number ORDER BY fiscal_year",
+    "parameters": {
+      "ticker": {"type": "string", "description": "The company's ticker, e.g. 'WMT'."}
+    }
+  },
+  {
+    "name": "list_sections",
+    "description": "List the Items of one 10-K (e.g. 1A Risk Factors, 7 MD&A) with how many passages each has. Use it to find which Item covers a topic before reading it.",
+    "query": "MATCH (:Company {ticker: $ticker})-[:FILED]->(:Filing {fiscal_year: $fiscal_year})-[:HAS_SECTION]->(s:Section) RETURN s.item AS item, s.title AS title, s.chunk_count AS passages ORDER BY s.order",
+    "parameters": {
+      "ticker": {"type": "string", "description": "The company's ticker, e.g. 'WMT'."},
+      "fiscal_year": {"type": "integer", "description": "The fiscal year of the 10-K, e.g. 2024."}
+    }
+  },
+  {
+    "name": "search_concepts_by_words",
+    "description": "Use this tool when you do not know the exact XBRL concept name of a figure. Returns the concepts the company reported whose name, label or description match the words, best first. Then call get_figure_by_exact_concept with the name you choose.",
+    "query": "CALL db.index.fulltext.queryNodes('concept_text', $words) YIELD node, score WHERE EXISTS { (:Company {ticker: $ticker})-[:REPORTED]->(:Fact)-[:OF_CONCEPT]->(node) } RETURN node.name AS concept, node.label AS label, score ORDER BY score DESC LIMIT 5",
+    "parameters": {
+      "ticker": {"type": "string", "description": "The company's ticker, e.g. 'HD'."},
+      "words": {"type": "string", "description": "Words describing the figure, e.g. 'capital expenditures property plant equipment'."}
+    }
+  },
+  {
+    "name": "get_figure_by_exact_concept",
+    "description": "Use this tool only when you know the exact XBRL concept name (e.g. 'NetIncomeLoss'). Returns the value the company reported for that concept in each fiscal year. If you are not sure of the name, use search_concepts_by_words first: a wrong name returns nothing.",
+    "query": "MATCH (:Company {ticker: $ticker})-[:REPORTED]->(f:Fact {concept: $concept}) RETURN f.fiscal_year AS fiscal_year, f.value AS value, f.unit AS unit, toString(f.period_end) AS period_end ORDER BY fiscal_year",
+    "parameters": {
+      "ticker": {"type": "string", "description": "The company's ticker, e.g. 'WMT'."},
+      "concept": {"type": "string", "description": "The exact XBRL concept name, e.g. 'NetIncomeLoss'."}
+    }
+  }
+]

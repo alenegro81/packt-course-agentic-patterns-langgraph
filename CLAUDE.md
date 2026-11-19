@@ -58,7 +58,7 @@ src/agentic_patterns/
   config.py        # pydantic-settings, reads .env; import `settings` from here
   clients.py       # build_llm / get_llm (LLM_PROVIDER: openai | azure_openai | anthropic | ollama), get_driver
   edgar/           # Module 0: SEC EDGAR client, CIK, filings, company facts (port of grb services/edgar)
-  common/          # shared tools and the fixed question set
+  common/          # shared tools, retrieval, question analysis, answers/statuses, metering, question set
   m1_workflow/ m2_react/ m3_reflection/ m4_plan_execute/ m5_memory/   # one per course module
 notebooks/         # one per module (teaching entry point)
 scripts/           # dataset build and other runnable jobs

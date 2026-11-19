@@ -21,6 +21,9 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
 | D10 | **Fiscal-year naming** (2026-11-18) | As each company names its years (Home Depot's year to 2025-02-02 is FY2024); the EDGAR layer keeps calendar naming and the dataset converts | [ADR-0005](adr/0005-fiscal-years-as-companies-name-them.md) |
 | D11 | **Out-of-scope status** (2026-11-18) | A fourth honest status, `out_of_scope`, for companies or questions the course data does not cover; decided before retrieval | CLAUDE.md conventions |
 | D12 | **Where `Send` is introduced** (2026-11-18) | Module 1 §1.4 (one search per company); Module 4 builds on it (D8) | this table |
+| D13 | **Where module code lives** (2026-11-19) | Reusable parts (state, schemas, prompts, nodes, routers, guards) in `src/`; graph wiring in the notebook, which shows imported code with `show_source`. Module 1's analysis and endings moved to `common/` | [ADR-0006](adr/0006-module-code-layout-and-tool-results.md) |
+| D14 | **Tool results** (2026-11-19) | `content_and_artifact`: text for the model, `ToolResult` objects for the code; model mistakes come back as notes, never exceptions; readable refs as citation handles | [ADR-0006](adr/0006-module-code-layout-and-tool-results.md) |
+| D15 | **Module 2 design** (2026-11-19) | 2a hand-written loop as a two-node LangGraph graph (what `create_agent` builds), extended in 2b; 2b starts with `common.analysis.analyse` (out of scope before retrieval); the grader sees this round's results plus the knowledge (not the cumulative chunks); budgets 2a 8 rounds, 2b 4 rounds, 4 calls per round | this table |
 | D6 | **"ReAct, advanced with tool calls extended"** | Means the **strategy / execute / evaluate** split with growing knowledge (`[S2.5]`, `[S2.6]`, `[S2.7]`). Tool steps as structured output (`[S2.8]`) become an optional extension | this table |
 
 ### Adopted provisionally (recommendation applied in the skeleton, not yet confirmed)
@@ -69,9 +72,11 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
 - [ ] Settle D1d (13 MB measured) and ship `data/processed/`
 - [x] `common/retrieval.py`: filtered vector search, `dedupe_chunks`, `find_concepts` (known
       line items first, fulltext for the rest), `get_facts`; unit tests with a fake runner
-- [ ] `agentic_patterns/common/tools.py`: the shared tool set (semantic and fulltext search,
-      section/page fetch, company facts by concept and year, concept search), docstrings as the
-      only tool prompt `[S2.3]`
+- [x] `agentic_patterns/common/tools.py`: `semantic_search`, `fulltext_search`, `read_section`,
+      `find_concepts`, `get_figures`; docstrings as the only tool prompt `[S2.3]`;
+      `MODULE_2_TOOLS` / `MODULE_2_STRATEGY_PROMPT`, `tool_catalogue` (ADR-0006)
+- [x] `common/analysis.py` and `common/answers.py` (moved from the Module 1 notebook),
+      `common/metering.py` (`CallMeter`: model calls and input tokens per run)
 - [x] Fixed question set `common/questions.py` (q1 figure, q2 text, q3 multi-year, q4
       comparison, q5 out of scope, q6 unanswerable) with expected answers from the dataset; to
       refine as modules need
@@ -98,17 +103,25 @@ decision, 2026-10-31). `m1_workflow/` stays empty for now.
       with their expected status on Azure OpenAI `gpt-5.4-mini` (2026-11-18)
 - [ ] `slides/modules/module_01_workflow.md`
 
-## Module 2 — ReAct ⬜
+## Module 2 — ReAct 🚧
 
-- [ ] `m2_react/prebuilt.py`: `create_agent` `[S2.1]`
-- [ ] `m2_react/loop.py`: hand-written loop, guards added one by one `[S2.2]`
-- [ ] `m2_react/dynamic_tools.py`: tools from a JSON catalogue `[S2.4]`
-- [ ] `m2_react/extended/`: `state.py`, `nodes.py`, `graph.py`, `prompts.py`: strategy / execute /
-      evaluate / answer `[S2.5]`, thinking template and attempt log `[S2.6]`, grader with the tool
-      catalogue `[S2.7]`
+Parts in `src/`, wiring in the notebook (D13, ADR-0006). `create_agent` `[S2.1]` is one call in
+the notebook (no `prebuilt.py`); the 2b graph is wired there (no `extended/graph.py`).
+
+- [x] `m2_react/loop.py`: 2a as a two-node graph (`call_model` ⇄ `run_tools`), guards in
+      `screen_call` / `run_tools` (round cap, calls per round, duplicates, unknown tools, tool
+      errors as text), `stopped_because` `[S2.2]`
+- [x] `m2_react/dynamic_tools.py` + `cypher_tools.json`: four tools from a JSON catalogue, one
+      pair with "use X instead" cross-references `[S2.4]`
+- [x] `m2_react/extended/`: `state.py`, `prompts.py`, `nodes.py`: analyse → strategy / execute /
+      evaluate ⇄ / answer `[S2.5]`, thinking template and attempt log `[S2.6]`, grader with the
+      tool catalogue (`build_grader_prompt(None)` for the demo without it) `[S2.7]`
+- [x] Unit tests: guards, routers, `next_after_grade`, `execute` dedup, prompts, dynamic tools
+- [x] Live smoke run, Azure OpenAI `gpt-5.4-mini` (2026-11-19): 2b gets the expected status on
+      all six questions; 2a answers all six correctly (no status, by design)
+- [ ] Notebook `module_02_react.ipynb` comparing 2a vs 2b (rounds, context size, answers)
 - [ ] *(optional extension)* `m2_react/structured_steps.py`: tool steps as structured output `[S2.8]`
-- [ ] Unit tests: routing functions, duplicate detection
-- [ ] Notebook comparing 2a vs 2b on the question set (rounds, context size, answers)
+- [ ] `slides/modules/module_02_react.md`
 
 ## Module 3 — Reflection ⬜
 

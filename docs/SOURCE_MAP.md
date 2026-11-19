@@ -296,9 +296,11 @@ class RetrievalGrade(BaseModel):
 
 ### [S2.6] Production strategy node: thinking template, attempt log, fallback
 
-- **Where:** `grb` `agent/retrieval_nodes.py` (`retriever_strategy_agent_node`,
-  `get_previous_attempts_summary`, `retriever_tools_call`, `evaluate_document_grade`); graph in
-  `agent/question_answering_graphs.py`
+- **Where:** `grb` `agent/advanced_question_answering/retrieval_nodes.py`
+  (`retriever_strategy_agent_node`, `retriever_tools_call`, `evaluate_document_grade`),
+  `retrieval_helpers.py` (`get_previous_attempts_summary`), prompts `prompts/strategy.md` and
+  `prompts/grader.md`; graph in `advanced_question_answering_graphs.py` (paths updated
+  2026-11-19: the files moved under `advanced_question_answering/`)
 - **Shows:**
   - a `<thinking>` template (MISSING / WHAT WE HAVE / PREVIOUS ATTEMPTS / MY APPROACH / EXPECTED
     OUTCOME / STRATEGY DETAIL) produced before the tool calls, parsed out with a regex, and shown
@@ -696,7 +698,8 @@ done -> synthesise -> final_reflection -> (retry_synthesis | rerun -> next_sub_q
 
 - **Where:** `grb` `services/context_graph.py` (`log_question`, `log_retrieval_step`,
   `log_tool_call`, `log_documents_retrieved`, `log_relevant_documents`, `log_answer`,
-  `load_question_retrieval_data`); calls from every node in `agent/retrieval_nodes.py`; schema
+  `load_question_retrieval_data`); calls from every node in
+  `agent/advanced_question_answering/retrieval_nodes.py`; schema
   for the advanced engine in `docs/architecture/advanced-question-answering.md` ("What the
   ContextGraph records")
 - **Shows:** a run as a graph: `Question -[:HAS_RETRIEVAL_PHASE]-> ... -[:HAS_RETRIEVAL_ITERATION]->

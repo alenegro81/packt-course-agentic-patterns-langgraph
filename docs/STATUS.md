@@ -1,6 +1,6 @@
 # Status
 
-**Last updated:** 2026-11-18 · **Current module:** 2 (Module 1 §1.0–§1.4 done; its slides and timing deferred)
+**Last updated:** 2026-11-19 · **Current module:** 2 (code done; notebook next. Module 1 slides and timing deferred)
 
 ## Done
 
@@ -56,18 +56,37 @@
   status on all six questions. The notebook generator script is gone: the notebook is now edited
   directly (outputs never saved).
 
+- 2026-11-19: Module 2 code (uncommitted until reviewed). Design reviewed and approved first;
+  decisions D13-D15 in PLAN.md, ADR-0006. `common/tools.py` (5 tools, `content_and_artifact`,
+  notes instead of exceptions, readable refs), `retrieval.py` (+ fulltext, section reading,
+  `ref`), `common/analysis.py` and `common/answers.py` moved out of the Module 1 notebook (which
+  now imports them and shows them with `show_source`; re-run live, all six statuses as expected),
+  `common/metering.py`. `m2_react/loop.py` (2a), `dynamic_tools.py` + `cypher_tools.json`,
+  `extended/` (2b). 211 unit tests pass; ruff clean. Live smoke run on Azure OpenAI
+  `gpt-5.4-mini`: 2b's status right on all six questions, 2a's answers right on all six.
+  `SOURCE_MAP.md` paths for `[S2.6]` and `[S5.3]` fixed (the `grb` files moved).
+
 ## Next session: start here
 
-Module 2 (ReAct). Module 1 slides and timing are deferred by the instructor (2026-11-18).
+Module 2 notebook, `notebooks/module_02_react.ipynb` (2a 15 min, 2b 25 min; COURSE_OUTLINE
+segment 2). The graphs are wired in the notebook; this wiring of both ran live on 2026-11-19:
 
-1. Read the Module 2 entries in `docs/SOURCE_MAP.md` (`[S2.1]`–`[S2.8]`) and their source files,
-   and segment 2 in `docs/COURSE_OUTLINE.md`.
-2. Open question: Module 1 keeps graph composition in the notebook (PLAN.md), but the Module 2
-   checklist lists `m2_react/*.py` files. Decide where Module 2's graphs live.
-3. `common/tools.py`: wrap `common/retrieval.py` as tools (docstrings as the only tool prompt)
-   and add fulltext chunk search and section fetch; `MODULE_2_TOOLS` / `MODULE_2_STRATEGY_PROMPT`.
-4. Propose state, schemas and node signatures for 2a (prebuilt, hand-written loop) and 2b
-   (strategy / execute / evaluate / answer) for review before writing code.
+- 2a: `call_model` (with `llm.bind_tools(MODULE_2_TOOLS)`) → `after_model` → `run_tools`
+  (`tools`, `max_rounds=8`) → `after_tools` → `call_model`.
+- 2b: `analyse` → `route` {"retrieve": "strategy", "decline": "decline"}; `strategy`
+  (`prompt=MODULE_2_STRATEGY_PROMPT`) → `route` [execute, answer]; `execute` → `evaluate`
+  (`system_prompt=build_grader_prompt(MODULE_2_TOOLS)`, `max_rounds=4`) → `route` [strategy,
+  answer]; `answer` and `decline` → END.
+
+**Open before writing the notebook:** the outline's 2b story ("by round four the 2a context is
+full of chunks and the model loops") does not happen on the six questions with `gpt-5.4-mini`:
+2a needs 2-3 rounds and at most ~3,100 input tokens; 2b costs more (4-6 calls vs 2-3) for the
+same answers. Options: a harder question for the comparison (several companies, text plus
+figures, several years); run 2a on a weaker model (`gpt-oss:20b`); or tell the story with the
+cost table as it is (2b pays for control: statuses, a bounded context, an audit log).
+
+Also seen: 2b's q3 answer says "about 3.8x (roughly 384%) growth" for NVIDIA revenue (true ratio
+4.84x; 384% is the increase): a ready example for Module 3's reviewer or numeric guard.
 
 Deferred: Module 1 slides (`slides/modules/module_01_workflow.md`; read `slides/CLAUDE.md`
 first) and timing (segment 1 has 25 minutes; §1.0–§1.4 takes more). Review ADR-0004 (proposed);

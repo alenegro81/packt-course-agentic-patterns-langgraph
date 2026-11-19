@@ -3,15 +3,21 @@ import pytest
 from agentic_patterns.common.questions import QUESTIONS, question_by_id
 from agentic_patterns.common.retrieval import (
     FILTERED_VECTOR_SEARCH,
+    FULLTEXT_SEARCH,
+    LIST_SECTIONS,
     REPORTED_CONCEPTS,
     SEARCH_CONCEPTS,
+    SECTION_CHUNKS,
     VECTOR_SEARCH,
     ReportedFact,
     RetrievedChunk,
     dedupe_chunks,
     find_concepts,
+    fulltext_chunks,
     fulltext_terms,
     get_facts,
+    list_sections,
+    section_chunks,
     vector_search,
 )
 from agentic_patterns.edgar import metric_concepts
@@ -46,8 +52,37 @@ def test_vector_search_uses_the_index_only_without_filters():
 def test_vector_search_returns_chunks_with_a_source():
     row = {"id": "a#0001", "text": "Cells.", "ticker": "TSLA", "fiscal_year": 2025, "item": "1A",
            "section": "Risk Factors", "score": 0.9}
-    [chunk] = vector_search([0.1], run=FakeRunner([row]))
+    [chunk] = vector_search([0.1], run=FakeRunner([row | {"sequence": 35}]))
     assert chunk.source == "TSLA FY2025 10-K, Item 1A Risk Factors"
+    assert chunk.ref == "TSLA FY2025 10-K Item 1A #0035"
+
+
+def test_fulltext_chunks_passes_the_lucene_query_and_filters():
+    run = FakeRunner()
+    fulltext_chunks('"battery cells" AND supplier~', k=4, tickers=["TSLA"], run=run)
+    cypher, params = run.calls[0]
+    assert cypher == FULLTEXT_SEARCH
+    assert params == {"query": '"battery cells" AND supplier~', "k": 4, "tickers": ["TSLA"],
+                      "fiscal_years": None}
+
+
+def test_section_chunks_returns_a_page_and_the_total():
+    row = {"total": 49, "chunks": [
+        {"id": "a#0080", "text": "t", "ticker": "WMT", "fiscal_year": 2024, "item": "1A",
+         "sequence": 80, "section": "Risk Factors", "score": 0.0},
+    ]}
+    run = FakeRunner([row])
+    chunks, total = section_chunks("WMT", 2024, "1A", start=46, limit=6, run=run)
+    assert total == 49 and [c.ref for c in chunks] == ["WMT FY2024 10-K Item 1A #0080"]
+    assert run.calls[0] == (SECTION_CHUNKS, {"ticker": "WMT", "fiscal_year": 2024, "item": "1A",
+                                             "start": 46, "limit": 6})
+    assert section_chunks("WMT", 2024, "9Z", run=FakeRunner()) == ([], 0)
+
+
+def test_list_sections():
+    run = FakeRunner([{"item": "1", "title": "Business", "chunks": 23}])
+    assert list_sections("HD", 2023, run=run)[0]["title"] == "Business"
+    assert run.calls[0] == (LIST_SECTIONS, {"ticker": "HD", "fiscal_year": 2023})
 
 
 def test_dedupe_chunks_drops_repeated_ids_and_texts():
@@ -111,6 +146,7 @@ def test_reported_fact_display():
     fact = ReportedFact("WMT", "NetIncomeLoss", "Net income", 2025, 19_436e6, "USD", "2025-01-31")
     assert fact.display_value() == "$19,436M"
     assert fact.source == "WMT FY2025 NetIncomeLoss (XBRL)"
+    assert fact.ref == "WMT FY2025 NetIncomeLoss"
     shares = ReportedFact("WMT", "X", "Shares", 2025, 8_000_000, "shares", "2025-01-31")
     assert shares.display_value() == "8e+06 shares"
 
