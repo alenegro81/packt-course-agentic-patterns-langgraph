@@ -1,6 +1,6 @@
 # Status
 
-**Last updated:** 2026-11-19 · **Current module:** 2 (code done; notebook next. Module 1 slides and timing deferred)
+**Last updated:** 2026-11-19 · **Current module:** 3 (Modules 1-2 done; slides and timing deferred to the course-wide pass)
 
 ## Done
 
@@ -56,7 +56,7 @@
   status on all six questions. The notebook generator script is gone: the notebook is now edited
   directly (outputs never saved).
 
-- 2026-11-19: Module 2 code (uncommitted until reviewed). Design reviewed and approved first;
+- 2026-11-19: Module 2 code (commit `8c3608d`). Design reviewed and approved first;
   decisions D13-D15 in PLAN.md, ADR-0006. `common/tools.py` (5 tools, `content_and_artifact`,
   notes instead of exceptions, readable refs), `retrieval.py` (+ fulltext, section reading,
   `ref`), `common/analysis.py` and `common/answers.py` moved out of the Module 1 notebook (which
@@ -66,31 +66,41 @@
   `gpt-5.4-mini`: 2b's status right on all six questions, 2a's answers right on all six.
   `SOURCE_MAP.md` paths for `[S2.6]` and `[S5.3]` fixed (the `grb` files moved).
 
+- 2026-11-19: Module 2 notebook `notebooks/module_02_react.ipynb`,
+  run end to end on Azure OpenAI `gpt-5.4-mini`. Findings while writing it:
+  - On these questions 2a never loops with `gpt-5.4-mini`, even on a multi-part question (3
+    rounds, under 6,500 input tokens); `gpt-oss:20b` took 5 rounds on q4. The notebook measures
+    2a's per-call growth (2.5) and frames 2b as buying **control, not tokens** (2.8): at this
+    scale 2b costs more calls and more total tokens; its per-call input does not grow with rounds.
+  - `gpt-oss:20b` on Ollama answered the grader with a *tool call* (the catalogue in its prompt
+    read as callable tools). Grader prompt now says the tools are described "for your judgement
+    only (you cannot call them)"; parses again. It still returned an unparsable grade now and
+    then, so the notebook wires `RetryPolicy` on the structured-output nodes (analyse, evaluate,
+    answer). `gpt-oss:20b` also once judged q1 out of scope in `analyse`.
+  - The loop's unguarded failure is shown with a scripted model (`GenericFakeChatModel` that
+    repeats a call): deterministic, no cost. Each scripted turn must be a new `AIMessage`, or
+    `add_messages` replaces it by id.
+  - `notebook.show_messages` added (one line per message).
+
 ## Next session: start here
 
-Module 2 notebook, `notebooks/module_02_react.ipynb` (2a 15 min, 2b 25 min; COURSE_OUTLINE
-segment 2). The graphs are wired in the notebook; this wiring of both ran live on 2026-11-19:
+Module 3 (Reflection). Order agreed with the instructor (2026-11-19): complete every module
+first; length, timing and slides wait for the course-wide pass (PLAN.md).
 
-- 2a: `call_model` (with `llm.bind_tools(MODULE_2_TOOLS)`) → `after_model` → `run_tools`
-  (`tools`, `max_rounds=8`) → `after_tools` → `call_model`.
-- 2b: `analyse` → `route` {"retrieve": "strategy", "decline": "decline"}; `strategy`
-  (`prompt=MODULE_2_STRATEGY_PROMPT`) → `route` [execute, answer]; `execute` → `evaluate`
-  (`system_prompt=build_grader_prompt(MODULE_2_TOOLS)`, `max_rounds=4`) → `route` [strategy,
-  answer]; `answer` and `decline` → END.
+1. Read the Module 3 entries in `docs/SOURCE_MAP.md` (`[S3.1]`-`[S3.5]`) and their source files,
+   and segment 3 in `docs/COURSE_OUTLINE.md`.
+2. Read what Module 3 builds on: `m2_react/extended/` (state, nodes, prompts) and the wiring in
+   §2.6 of `notebooks/module_02_react.ipynb`; `common/answers.py` (`GroundedAnswer`,
+   `status_of`).
+3. Propose for review, before any code: `ReviewVerdict` and `route_review` (budgets, honest
+   finalisation), how the reviewer and router attach to the 2b graph (which state keys, which
+   retries go back to `strategy` vs `answer`), the two-pass example `[S3.1]` on our domain, and
+   the numeric guard `[S3.5]`.
+4. Ready material: Module 2's q3 answer "about 3.8x (roughly 384%)" for NVIDIA revenue (true
+   ratio 4.84x; 384% is the increase), a case for the reviewer or the numeric guard.
 
-**Open before writing the notebook:** the outline's 2b story ("by round four the 2a context is
-full of chunks and the model loops") does not happen on the six questions with `gpt-5.4-mini`:
-2a needs 2-3 rounds and at most ~3,100 input tokens; 2b costs more (4-6 calls vs 2-3) for the
-same answers. Options: a harder question for the comparison (several companies, text plus
-figures, several years); run 2a on a weaker model (`gpt-oss:20b`); or tell the story with the
-cost table as it is (2b pays for control: statuses, a bounded context, an audit log).
-
-Also seen: 2b's q3 answer says "about 3.8x (roughly 384%) growth" for NVIDIA revenue (true ratio
-4.84x; 384% is the increase): a ready example for Module 3's reviewer or numeric guard.
-
-Deferred: Module 1 slides (`slides/modules/module_01_workflow.md`; read `slides/CLAUDE.md`
-first) and timing (segment 1 has 25 minutes; §1.0–§1.4 takes more). Review ADR-0004 (proposed);
-settle D1d (13 MB).
+Deferred to the course-wide pass: Modules 1-2 slides and timing; the `gpt-oss:20b` run of every
+notebook. Still open: review ADR-0004 (proposed); settle D1d (13 MB).
 
 ## Provisional decisions to confirm
 

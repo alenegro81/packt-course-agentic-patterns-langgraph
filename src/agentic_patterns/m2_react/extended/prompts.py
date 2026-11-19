@@ -79,8 +79,11 @@ def build_strategy_message(state: Mapping[str, Any]) -> str:
 
 GRADER_PREAMBLE = """You grade the retrieval of a financial research agent. Each round you \
 1. rewrite the knowledge: everything found so far that the question needs, with its references; \
-2. decide whether it is sufficient to answer; 3. if not, say what to retrieve next."""
+2. decide whether it is sufficient to answer; 3. if not, say what to retrieve next. You call no \
+tools yourself: you read what the agent's tools returned and reply with your grade only."""
 
+# The catalogue is described, not bound: a model that reads a tool list may try to call a tool
+# instead of grading (gpt-oss:20b on Ollama did), hence "you cannot call them".
 # Without the catalogue, the grader judges against an ideal answer and asks for sources the agent
 # cannot call ("check Bloomberg", "the company's website"), burning every retry (SOURCE_MAP [S2.7]).
 GRADER_TOOLS = """The agent's ONLY sources are the tools below: it cannot browse the web or use \
@@ -95,7 +98,7 @@ mean the text does not contain it.
 `sufficient` must agree with your feedback: if you conclude that nothing left to try could \
 close the gap, that means sufficient=True.
 
-Tools available to the agent:
+The agent's tools, described for your judgement only (you cannot call them):
 {catalogue}"""
 
 

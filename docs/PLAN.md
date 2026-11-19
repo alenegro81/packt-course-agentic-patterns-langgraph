@@ -101,7 +101,7 @@ decision, 2026-10-31). `m1_workflow/` stays empty for now.
       generate / insufficient / decline), `astream`, `recursion_limit`; exercise (3-node
       baseline graph) with solution; "when a graph is overkill" `[S1.6]`. All six questions end
       with their expected status on Azure OpenAI `gpt-5.4-mini` (2026-11-18)
-- [ ] `slides/modules/module_01_workflow.md`
+- [ ] `slides/modules/module_01_workflow.md` (deferred to the course-wide pass)
 
 ## Module 2 — ReAct 🚧
 
@@ -119,18 +119,28 @@ the notebook (no `prebuilt.py`); the 2b graph is wired there (no `extended/graph
 - [x] Unit tests: guards, routers, `next_after_grade`, `execute` dedup, prompts, dynamic tools
 - [x] Live smoke run, Azure OpenAI `gpt-5.4-mini` (2026-11-19): 2b gets the expected status on
       all six questions; 2a answers all six correctly (no status, by design)
-- [ ] Notebook `module_02_react.ipynb` comparing 2a vs 2b (rounds, context size, answers)
+- [x] Notebook `module_02_react.ipynb` (2026-11-19): tools and artifacts (2.1), `create_agent`
+      (2.2), the loop by hand, a scripted repeating model, the guards (2.3), the JSON catalogue
+      with an exercise (2.4), context growth measured (2.5), 2b node by node and wired (2.6), the
+      grader with and without the catalogue (2.7), 2a vs 2b on q2, q4, q6 and a multi-part
+      question (2.8). Runs end to end on Azure OpenAI `gpt-5.4-mini`; ruff clean
 - [ ] *(optional extension)* `m2_react/structured_steps.py`: tool steps as structured output `[S2.8]`
-- [ ] `slides/modules/module_02_react.md`
+- [ ] `slides/modules/module_02_react.md` (deferred to the course-wide pass)
 
 ## Module 3 — Reflection ⬜
 
-- [ ] `m3_reflection/two_pass.py`: generate + review, merged in Python `[S3.1]`
+Same layout as Module 2 (D13): parts in `m3_reflection/`, wiring in the notebook; the extended
+agent is rewired from the imported Module 2 nodes plus the reviewer and its router.
+
+- [ ] Propose state, schemas and node signatures for review before writing code
+- [ ] `m3_reflection/two_pass.py`: generate + review, merged in Python `[S3.1]` (no graph)
 - [ ] `m3_reflection/verdict.py`: `ReviewVerdict` (decision field last), `route_review` pure
       function with budget rules `[S3.3]`, `[S3.4]`
 - [ ] Reviewer and router added to the Module 2 extended agent; three-way grading `[S3.2]`
-- [ ] `m3_reflection/guard.py`: simplified numeric guard producing a `problem` `[S3.5]`
-- [ ] Unit tests for `route_review` (every action × budget left / exhausted)
+- [ ] `m3_reflection/guard.py`: simplified numeric guard producing a `problem` `[S3.5]`;
+      a ready case from Module 2: q3 answered "about 3.8x (roughly 384%)" (true ratio 4.84x)
+- [ ] Unit tests for `route_review` (every action × budget left / exhausted) and the guard
+- [ ] Notebook `module_03_reflection.ipynb`, run end to end on the workshop provider
 
 ## Module 4 — Plan-and-execute ⬜
 
@@ -161,6 +171,16 @@ the notebook (no `prebuilt.py`); the 2b graph is wired there (no `extended/graph
 ## Module 6 — Wrap-up ⬜
 
 - [ ] Pattern decision tree slide; per-pattern checklist
+
+## Course-wide pass (after Module 6) ⬜
+
+The instructor's order (2026-11-19): complete every module first; length, timing and slides are
+decided once the full picture is clear.
+
+- [ ] Per module: what is shown live, what is left to read, what is cut (Module 1: §1.0–§1.4
+      over its 25 minutes; Module 2: 63 cells for 40 minutes)
+- [ ] Slides for every module (`slides/modules/`; read `slides/CLAUDE.md` first)
+- [ ] Every notebook run on the fallback provider (`gpt-oss:20b` on Ollama)
 
 ## Course packaging ⬜
 

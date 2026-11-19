@@ -94,6 +94,22 @@ def show_table(rows: list[dict[str, Any]], max_chars: int = 120) -> None:
     display(Markdown("\n".join(lines)))
 
 
+def show_messages(messages: list[Any], max_chars: int = 240) -> None:
+    """Print a conversation one line per message: the tool calls an AI turn makes, the start of
+    every other message's text."""
+    import json
+
+    for m in messages:
+        if m.type == "ai" and m.tool_calls:
+            for call in m.tool_calls:
+                args = json.dumps(call["args"], ensure_ascii=False)
+                print(f"{'AI → call':<11} {call['name']}({args})"[:max_chars])
+            continue
+        label = {"human": "Human", "ai": "AI", "system": "System"}.get(m.type, f"Tool {m.name}")
+        text = " ".join(str(m.content).split())
+        print(f"{label:<11} {text}"[: max_chars + 12])
+
+
 def show_source(*objects: Any) -> None:
     """Show the source code of functions or classes kept in `src/`, so the notebook teaches the
     one copy that later modules import."""
