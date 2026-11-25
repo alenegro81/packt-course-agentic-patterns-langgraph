@@ -140,4 +140,6 @@ def build_answer_message(state: Mapping[str, Any], missing: Sequence[str]) -> st
         parts.append("Retrieval stopped at its round budget: the knowledge may be incomplete.")
     if missing:
         parts.append(f"No evidence was found for: {', '.join(missing)}.")
+    if state.get("answer_feedback"):  # set by Module 3's check and review nodes
+        parts.append(f"Your previous answer was rejected. Fix this:\n{state['answer_feedback']}")
     return "\n\n".join(parts)
