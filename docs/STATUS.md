@@ -1,6 +1,6 @@
 # Status
 
-**Last updated:** 2026-11-19 · **Current module:** 3 (Modules 1-2 done; slides and timing deferred to the course-wide pass)
+**Last updated:** 2026-11-25 · **Current module:** 4 (Modules 1-3 done; slides and timing deferred to the course-wide pass)
 
 ## Done
 
@@ -82,22 +82,40 @@
     `add_messages` replaces it by id.
   - `notebook.show_messages` added (one line per message).
 
+- 2026-11-25: Module 3 (Reflection). Design reviewed and approved first; D16 in PLAN.md,
+  ADR-0007 (with amendments from the live runs). `m3_reflection/`: `two_pass.py` (q2 risks, call
+  A + "what did the list miss?", merge, reference backstop), `verdict.py` (`ReviewVerdict`,
+  `Routing`, `route_review`), `guard.py` (numeric guard: recomputes ratios, changes, sums and
+  differences of cited facts; the problem names the closest supported value), `nodes.py`
+  (`check`, `review`), `prompts.py`, `state.py`. One Module 2 change: `build_answer_message`
+  appends `answer_feedback`. 261 unit tests pass; ruff clean. Notebook
+  `notebooks/module_03_reflection.ipynb` (3.0-3.6, 38 cells) runs end to end on Azure OpenAI
+  `gpt-5.4-mini`; the six statuses as expected in the last run. Findings while running it:
+  - The wrong q3 ratios come from the **2b grader**, which does arithmetic in the knowledge
+    ("3.84x", "5.84x"); the answer copies them. The guard catches them because it checks the tool
+    results. The grader also puts tool calls in square brackets (`[find_concepts: WMT, net
+    income]`), which the answer sometimes cites. Instructor's decision: Module 2 stays as is, the
+    Module 3 notebook teaches it; a run may end q3 `insufficient_evidence`.
+  - Feedback must say what would be right: with "does not match" alone the retry wrote "3.84x";
+    then it wrote "not 3.84x" (fixed by "do not mention the rejected figures").
+  - Pass B of the two-pass example adds one to five risks, some of them rewordings; pass A
+    over-listed (29 items, off topic) until both prompts were tied to the topic.
+  - The reviewer once chose `accept_partial` on an insufficient draft (forbidden by its prompt);
+    `route_review` kept it insufficient.
+
 ## Next session: start here
 
-Module 3 (Reflection). Order agreed with the instructor (2026-11-19): complete every module
-first; length, timing and slides wait for the course-wide pass (PLAN.md).
+Module 4 (Plan-and-execute). Same order as before: complete every module first; length, timing
+and slides wait for the course-wide pass (PLAN.md).
 
-1. Read the Module 3 entries in `docs/SOURCE_MAP.md` (`[S3.1]`-`[S3.5]`) and their source files,
-   and segment 3 in `docs/COURSE_OUTLINE.md`.
-2. Read what Module 3 builds on: `m2_react/extended/` (state, nodes, prompts) and the wiring in
-   §2.6 of `notebooks/module_02_react.ipynb`; `common/answers.py` (`GroundedAnswer`,
-   `status_of`).
-3. Propose for review, before any code: `ReviewVerdict` and `route_review` (budgets, honest
-   finalisation), how the reviewer and router attach to the 2b graph (which state keys, which
-   retries go back to `strategy` vs `answer`), the two-pass example `[S3.1]` on our domain, and
-   the numeric guard `[S3.5]`.
-4. Ready material: Module 2's q3 answer "about 3.8x (roughly 384%)" for NVIDIA revenue (true
-   ratio 4.84x; 384% is the increase), a case for the reviewer or the numeric guard.
+1. Read the Module 4 entries in `docs/SOURCE_MAP.md` (`[S4.1]`-`[S4.5]`) and their source files,
+   and segment 4 in `docs/COURSE_OUTLINE.md`; D8 (fan-out both ways) and D12 (`Send` from §1.4).
+2. Read what Module 4 builds on: the 2a guarded loop (`m2_react/loop.py`, per-sub-question
+   ReAct in v3), `m3_reflection/` (v3's reflect step can reuse `ReviewVerdict` / `route_review`
+   and the guard), `common/metering.py`.
+3. Propose for review, before any code: the v1 / v2 / v3 states and schemas (`PlanStep`, flat
+   `Act`, `validate_plan`, waves, the call budget with a reserve), company-facts tools in place
+   of the Sharadar ones, and which version is wired in the notebook vs shown as source.
 
 Deferred to the course-wide pass: Modules 1-2 slides and timing; the `gpt-oss:20b` run of every
 notebook. Still open: review ADR-0004 (proposed); settle D1d (13 MB).

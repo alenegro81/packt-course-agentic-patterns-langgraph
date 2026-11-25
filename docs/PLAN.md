@@ -24,6 +24,7 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
 | D13 | **Where module code lives** (2026-11-19) | Reusable parts (state, schemas, prompts, nodes, routers, guards) in `src/`; graph wiring in the notebook, which shows imported code with `show_source`. Module 1's analysis and endings moved to `common/` | [ADR-0006](adr/0006-module-code-layout-and-tool-results.md) |
 | D14 | **Tool results** (2026-11-19) | `content_and_artifact`: text for the model, `ToolResult` objects for the code; model mistakes come back as notes, never exceptions; readable refs as citation handles | [ADR-0006](adr/0006-module-code-layout-and-tool-results.md) |
 | D15 | **Module 2 design** (2026-11-19) | 2a hand-written loop as a two-node LangGraph graph (what `create_agent` builds), extended in 2b; 2b starts with `common.analysis.analyse` (out of scope before retrieval); the grader sees this round's results plus the knowledge (not the cumulative chunks); budgets 2a 8 rounds, 2b 4 rounds, 4 calls per round | this table |
+| D16 | **Module 3 design** (2026-11-25) | `answer → check → review` on the 2b graph; `ReviewVerdict` (5 actions, decision last) routed by pure `route_review`; guard recomputes ratios, changes, sums and differences of cited facts (domain-specific, accepted); shared answer-retry counter, 1 answer + 1 retrieval retry; 2b `answer` reused with `answer_feedback`; two-pass example on q2 risks | [ADR-0007](adr/0007-module-3-reviewer-guard-and-routing.md) |
 | D6 | **"ReAct, advanced with tool calls extended"** | Means the **strategy / execute / evaluate** split with growing knowledge (`[S2.5]`, `[S2.6]`, `[S2.7]`). Tool steps as structured output (`[S2.8]`) become an optional extension | this table |
 
 ### Adopted provisionally (recommendation applied in the skeleton, not yet confirmed)
@@ -127,20 +128,27 @@ the notebook (no `prebuilt.py`); the 2b graph is wired there (no `extended/graph
 - [ ] *(optional extension)* `m2_react/structured_steps.py`: tool steps as structured output `[S2.8]`
 - [ ] `slides/modules/module_02_react.md` (deferred to the course-wide pass)
 
-## Module 3 — Reflection ⬜
+## Module 3 — Reflection 🚧
 
 Same layout as Module 2 (D13): parts in `m3_reflection/`, wiring in the notebook; the extended
-agent is rewired from the imported Module 2 nodes plus the reviewer and its router.
+agent is rewired from the imported Module 2 nodes plus `check` and `review` (D16, ADR-0007).
 
-- [ ] Propose state, schemas and node signatures for review before writing code
-- [ ] `m3_reflection/two_pass.py`: generate + review, merged in Python `[S3.1]` (no graph)
-- [ ] `m3_reflection/verdict.py`: `ReviewVerdict` (decision field last), `route_review` pure
+- [x] Propose state, schemas and node signatures for review before writing code (approved
+      2026-11-25)
+- [x] `m3_reflection/two_pass.py`: list risks + "what did the list miss?", merged in Python, a
+      reference backstop `[S3.1]` (no graph), on q2
+- [x] `m3_reflection/verdict.py`: `ReviewVerdict` (decision field last), `route_review` pure
       function with budget rules `[S3.3]`, `[S3.4]`
-- [ ] Reviewer and router added to the Module 2 extended agent; three-way grading `[S3.2]`
-- [ ] `m3_reflection/guard.py`: simplified numeric guard producing a `problem` `[S3.5]`;
-      a ready case from Module 2: q3 answered "about 3.8x (roughly 384%)" (true ratio 4.84x)
-- [ ] Unit tests for `route_review` (every action × budget left / exhausted) and the guard
-- [ ] Notebook `module_03_reflection.ipynb`, run end to end on the workshop provider
+- [x] `check` and `review` nodes (`m3_reflection/nodes.py`, `prompts.py`, `state.py`) added to the
+      Module 2 extended agent; three-way grading shown as the stepping stone `[S3.2]`
+- [x] `m3_reflection/guard.py`: numeric guard producing a `problem` that names each failing figure
+      and the closest supported value `[S3.5]`; recomputes ratios, changes, sums and differences
+      of cited facts (domain-specific, accepted)
+- [x] Unit tests for `route_review` (every action × budget left / exhausted), the guard,
+      `next_after_check`, the nodes and the two-pass merge (261 unit tests in all)
+- [x] Notebook `module_03_reflection.ipynb` (3.0–3.6), run end to end on Azure OpenAI
+      `gpt-5.4-mini` (2026-11-25)
+- [ ] `slides/modules/module_03_reflection.md` (deferred to the course-wide pass)
 
 ## Module 4 — Plan-and-execute ⬜
 
