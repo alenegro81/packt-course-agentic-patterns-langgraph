@@ -302,6 +302,10 @@ names them."""
 
 MODULE_2_STRATEGY_PROMPT = STRATEGY_PREAMBLE + "\n\n" + MODULE_2_STRATEGY_HINT
 
+# Module 4 runs the same tools: what changes is who decides which calls to make (a plan).
+MODULE_4_TOOLS = MODULE_2_TOOLS
+MODULE_4_STRATEGY_PROMPT = MODULE_2_STRATEGY_PROMPT
+
 
 def tool_catalogue(tools: Sequence[BaseTool]) -> str:
     """The tools' names and docstrings, for a prompt that has no tools bound (a grader)."""

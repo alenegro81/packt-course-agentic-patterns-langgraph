@@ -96,12 +96,14 @@ def figures(text: str) -> list[Figure]:
     return found
 
 
-def evidence_values(cited: Sequence[Evidence]) -> dict[Kind, dict[float, str]]:
+def evidence_values(
+    cited: Sequence[Evidence], *, derived: bool = True
+) -> dict[Kind, dict[float, str]]:
     """What a figure may match, by kind, each value with where it comes from: the cited reported
-    figures and the numbers in the cited passages, plus the ratio, percent change, sum and
-    difference of every pair of cited reported figures in the same unit."""
+    figures and the numbers in the cited passages, plus (with `derived`) the ratio, percent
+    change, sum and difference of every pair of cited reported figures in the same unit."""
     values: dict[Kind, dict[float, str]] = {"amount": {}, "percent": {}, "times": {}}
-    facts = [item for item in cited if isinstance(item, ReportedFact)]
+    facts = [item for item in cited if isinstance(item, ReportedFact)] if derived else []
     for item in cited:
         if isinstance(item, ReportedFact):
             values["amount"].setdefault(item.value, item.ref)
@@ -139,12 +141,13 @@ def closest(figure: Figure, values: dict[float, str]) -> str:
 
 
 def unverified_figures(
-    answer: str, cited: Sequence[Evidence], question: str = ""
+    answer: str, cited: Sequence[Evidence], question: str = "", *, derived: bool = True
 ) -> dict[str, str]:
     """The figures in `answer` that match nothing in the `cited` evidence, each with the closest
-    value the evidence supports (empty: verified)."""
+    value the evidence supports (empty: verified). `derived=False` accepts only the values the
+    evidence states (Module 4's fact extraction)."""
     allowed = {f.value * f.scale for f in figures(question)} | {f.value for f in figures(question)}
-    values = evidence_values(cited)
+    values = evidence_values(cited, derived=derived)
     bad: dict[str, str] = {}
     for f in figures(answer):
         if f.value * f.scale in allowed or f.value in allowed:

@@ -1,6 +1,6 @@
 # Status
 
-**Last updated:** 2026-11-25 · **Current module:** 4 (Modules 1-3 done; slides and timing deferred to the course-wide pass)
+**Last updated:** 2026-11-27 · **Current module:** 4 (code done, notebook next; Modules 1-3 done; slides and timing deferred to the course-wide pass)
 
 ## Done
 
@@ -103,24 +103,55 @@
   - The reviewer once chose `accept_partial` on an insufficient draft (forbidden by its prompt);
     `route_review` kept it insufficient.
 
+- 2026-11-27: Module 4 code (Plan-and-execute). Design reviewed and approved first; D17 and D4
+  (confirmed: synchronous throughout) in PLAN.md, ADR-0008. `m4_plan_execute/v1_tutorial.py`,
+  `v2_curated.py` (`next_after_replan`, step and replan budgets), `v3_split/` (`plan`:
+  `validate_plan`, `waves`; `budget`: `PlanBudget`, `CallCounter`, `downstream_reserve`;
+  `execute`: a plain-Python loop per sub-question in a `ContextThreadPoolExecutor`; `extract`:
+  no call for figures, verified facts for passages; `nodes`: `analyse`, `plan`, `answer`,
+  `review` charged to the counter; `send`: the `Send` variant). Changes to earlier modules:
+  `guard.unverified_figures(..., derived=)`, `MODULE_4_TOOLS` / `MODULE_4_STRATEGY_PROMPT` (=
+  Module 2's), q7 (`dependent`) in the question set, `FakeLLM.batch`. 310 unit tests pass;
+  ruff clean. Live smoke run on Azure OpenAI `gpt-5.4-mini`:
+  - v3: expected status on q1-q7; 6-11 calls per question, 23 with an answer and a retrieval
+    retry; counter and `CallMeter` agree. `max_llm_calls` set to 30 from these runs.
+  - v2 answered q7 in 11 calls and named the $3.3 billion opioid charges (one run). v1 ended q7 with its remaining plan as the `Response`: the Union parsed on
+    Azure, the model confused the branches. Good material for the v1 → v2 step.
+  - The `Send` variant runs q7 in two waves (`[['s1'], ['s2']]`).
+  Findings while running it:
+  - A plain `ThreadPoolExecutor` hid the loops' calls from `CallMeter` (6 counted of 11): it
+    does not copy context variables. Fixed with `ContextThreadPoolExecutor`; worth a sentence in
+    the notebook (tracing loses them too).
+  - The dependent q7 sub-question read the FY2025 10-K when the planner gave it all three years:
+    the planner now leaves `fiscal_years` empty when the year is what it depends on, and the
+    executor prompt says to take company and year from the dependency's result. Still 1 run in
+    4 the planner guesses a year; the reviewer's retrieval retry recovers to `partial`.
+  - The planner split "find the concept" and "get the figures" into two dependent
+    sub-questions (q6); the prompt now says they are one.
+  - Table figures written without a scale word (Item 8, "in millions") fail the guard once the
+    answer adds "million"; the answer retry drops them. Known guard limitation (ADR-0007).
+
 ## Next session: start here
 
-Module 4 (Plan-and-execute). Same order as before: complete every module first; length, timing
-and slides wait for the course-wide pass (PLAN.md).
+Module 4 notebook. Same order as before: complete every module first; length, timing and slides
+wait for the course-wide pass (PLAN.md).
 
-1. Read the Module 4 entries in `docs/SOURCE_MAP.md` (`[S4.1]`-`[S4.5]`) and their source files,
-   and segment 4 in `docs/COURSE_OUTLINE.md`; D8 (fan-out both ways) and D12 (`Send` from §1.4).
-2. Read what Module 4 builds on: the 2a guarded loop (`m2_react/loop.py`, per-sub-question
-   ReAct in v3), `m3_reflection/` (v3's reflect step can reuse `ReviewVerdict` / `route_review`
-   and the guard), `common/metering.py`.
-3. Propose for review, before any code: the v1 / v2 / v3 states and schemas (`PlanStep`, flat
-   `Act`, `validate_plan`, waves, the call budget with a reserve), company-facts tools in place
-   of the Sharadar ones, and which version is wired in the notebook vs shown as source.
+1. Read ADR-0008 and the Module 4 code (`m4_plan_execute/`); the smoke-run wiring of every graph
+   is the notebook's starting point (v1, v2, v3 and `Send` wired as in ADR-0008 §1-6).
+2. Write `notebooks/module_04_plan_execute.ipynb` as agreed (2026-11-27): v1 wired and run on q7
+   (calls via `CallMeter`); v2 wired and run on q7 with the `astream` pretty-printer,
+   `next_after_replan` on hand-made `Act`s; v3 node by node (`validate_plan` on a broken
+   `LlmPlan`, `waves`, `execute`, `extract` with a dropped fact), then wired, on q7, q3, q4 and
+   all seven statuses; the reserve with a scripted always-calling model, reserve off vs on (no
+   cost); the `Send` variant wired for the execute part on q7; `[S4.5]` as source only;
+   hands-on: v1 vs v2 vs v3 on q7 (calls, coverage, status).
+3. Re-run the Module 1 and Module 3 notebooks' question loops: they now include q7.
 
-Deferred to the course-wide pass: Modules 1-2 slides and timing; the `gpt-oss:20b` run of every
+Deferred to the course-wide pass: Modules 1-3 slides and timing; the `gpt-oss:20b` run of every
 notebook. Still open: review ADR-0004 (proposed); settle D1d (13 MB).
 
 ## Provisional decisions to confirm
 
-D2 (Neo4j required), D3 (multi-provider), D4 (sync nodes), D7 (live workshop, Marp), D8 (fan-out
-both ways). Applied in the skeleton; easy to change while no module code depends on them.
+D2 (Neo4j required), D3 (multi-provider), D7 (live workshop, Marp), D8 (fan-out both ways:
+implemented, the in-node version is the reference). Applied in the skeleton; easy to change while
+no module code depends on them.

@@ -25,6 +25,8 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
 | D14 | **Tool results** (2026-11-19) | `content_and_artifact`: text for the model, `ToolResult` objects for the code; model mistakes come back as notes, never exceptions; readable refs as citation handles | [ADR-0006](adr/0006-module-code-layout-and-tool-results.md) |
 | D15 | **Module 2 design** (2026-11-19) | 2a hand-written loop as a two-node LangGraph graph (what `create_agent` builds), extended in 2b; 2b starts with `common.analysis.analyse` (out of scope before retrieval); the grader sees this round's results plus the knowledge (not the cumulative chunks); budgets 2a 8 rounds, 2b 4 rounds, 4 calls per round | this table |
 | D16 | **Module 3 design** (2026-11-25) | `answer → check → review` on the 2b graph; `ReviewVerdict` (5 actions, decision last) routed by pure `route_review`; guard recomputes ratios, changes, sums and differences of cited facts (domain-specific, accepted); shared answer-retry counter, 1 answer + 1 retrieval retry; 2b `answer` reused with `answer_feedback`; two-pass example on q2 risks | [ADR-0007](adr/0007-module-3-reviewer-guard-and-routing.md) |
+| D17 | **Module 4 design** (2026-11-27) | v1 tutorial as is; v2 flat `Act` decided by pure `next_after_replan` with step and replan budgets; v3 `analyse → plan → execute → extract → answer → check → review`: `validate_plan`, dependency waves, a plain-Python loop per sub-question (duplicated from 2a for teaching), one `CallCounter` per question with `downstream_reserve`, extraction with no call for figures and verified facts for passages, targeted retrieval retry; `Send` variant for the fan-out; q7 (dependent) added | [ADR-0008](adr/0008-module-4-plan-execute-three-versions.md) |
+| D4 | **Sync or async nodes** (confirmed 2026-11-27) | Synchronous throughout, the v3 fan-out included (threads, `ContextThreadPoolExecutor`); no `async` in the course | [ADR-0008](adr/0008-module-4-plan-execute-three-versions.md) |
 | D6 | **"ReAct, advanced with tool calls extended"** | Means the **strategy / execute / evaluate** split with growing knowledge (`[S2.5]`, `[S2.6]`, `[S2.7]`). Tool steps as structured output (`[S2.8]`) become an optional extension | this table |
 
 ### Adopted provisionally (recommendation applied in the skeleton, not yet confirmed)
@@ -33,7 +35,6 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
 |---|---|---|---|
 | D2 | **Is Neo4j required?** | Required (Docker / Aura free), as in the previous course; segment 5 traces need it | optional, with LangGraph `Store` + SQLite fallback |
 | D3 | **LLM provider** | Multi-provider factory in `clients.py`: OpenAI, Azure OpenAI, Anthropic, Ollama, chosen by `LLM_PROVIDER` | Azure OpenAI only |
-| D4 | **Sync or async nodes** | Sync everywhere except the v3 fan-out in segment 4 (`asyncio.gather` next to `Send`) | async throughout (as in MIR) |
 | D7 | **Delivery format** | Live 3-hour workshop; Marp slides with the "Beyond GraphRAG" theme (copied into `slides/`) | recorded modules |
 | D8 | **Fan-out in segment 4** | Teach both in-node fan-out and `Send`; the reference keeps in-node because of the shared call budget | `Send` only |
 
@@ -150,16 +151,28 @@ agent is rewired from the imported Module 2 nodes plus `check` and `review` (D16
       `gpt-5.4-mini` (2026-11-25)
 - [ ] `slides/modules/module_03_reflection.md` (deferred to the course-wide pass)
 
-## Module 4 — Plan-and-execute ⬜
+## Module 4 — Plan-and-execute 🚧
 
-- [ ] `m4_plan_execute/v1_tutorial.py` `[S4.1]`
-- [ ] `m4_plan_execute/v2_curated.py`: `PlanStep`, flat `Act`, knowledge, replan feedback `[S4.2]`
-- [ ] `m4_plan_execute/v3_split/`: planner, `validate_plan`, waves, per-sub-question ReAct loop,
-      extract, answer, reflect, `CallCounter.spend(reserve)` `[S4.3]`, `[S4.4]`; company-facts
-      tools in place of the Sharadar tools (ADR-0001)
-- [ ] `Send`-based variant of the fan-out (D8)
-- [ ] Unit tests: `validate_plan` corrections, `_waves`, budget reserve
-- [ ] Overview slide for the scaled design `[S4.5]`
+Same layout as Modules 2-3 (D13): parts in `m4_plan_execute/`, wiring in the notebook (D17,
+ADR-0008).
+
+- [x] Propose states, schemas, `validate_plan`, waves, budget and reserve for review before
+      writing code (approved 2026-11-27)
+- [x] `m4_plan_execute/v1_tutorial.py` `[S4.1]`
+- [x] `m4_plan_execute/v2_curated.py`: `PlanStep`, flat `Act`, knowledge, replan feedback,
+      `next_after_replan` with step and replan budgets `[S4.2]`
+- [x] `m4_plan_execute/v3_split/`: planner, `validate_plan`, waves, per-sub-question loop,
+      extract (verified facts), answer, Module 3's check and reviewer, `CallCounter.spend(reserve)`
+      `[S4.3]`, `[S4.4]`; the course tools are already the company-facts tools (`MODULE_4_TOOLS`)
+- [x] `Send`-based variant of the fan-out (`v3_split/send.py`, D8)
+- [x] Unit tests: `validate_plan` corrections, `waves`, counter and reserve, the loop's stops,
+      `execute`, `verify_fact`, `extract`, the nodes, `next_after_replan`, the `Send` graph
+      (49 tests; 310 in all)
+- [x] q7 (dependent) in `common/questions.py`
+- [x] Live smoke run, Azure OpenAI `gpt-5.4-mini` (2026-11-27): v3 gets the expected status on
+      q1-q7; v2 answers q7; v1 ends q7 with its remaining plan as the response
+- [ ] Notebook `module_04_plan_execute.ipynb`
+- [ ] Overview slide for the scaled design `[S4.5]` (deferred to the course-wide pass)
 
 ## Module 5 — Memory ⬜
 

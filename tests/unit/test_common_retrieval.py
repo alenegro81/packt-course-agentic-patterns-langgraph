@@ -152,9 +152,9 @@ def test_reported_fact_display():
 
 
 def test_question_set():
-    assert [q.id for q in QUESTIONS] == ["q1", "q2", "q3", "q4", "q5", "q6"]
+    assert [q.id for q in QUESTIONS] == ["q1", "q2", "q3", "q4", "q5", "q6", "q7"]
     assert {q.kind for q in QUESTIONS} == {
-        "figure", "text", "multi_year", "comparison", "out_of_scope", "unanswerable"
+        "figure", "text", "multi_year", "comparison", "out_of_scope", "unanswerable", "dependent"
     }
     assert question_by_id("q5").expected_status == "out_of_scope"
     with pytest.raises(KeyError):

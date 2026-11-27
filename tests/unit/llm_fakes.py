@@ -25,7 +25,23 @@ class FakeLLM:
 
     def invoke(self, messages):
         self.prompts.append(messages)
-        return self.replies.pop(0)
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    def batch(self, inputs, return_exceptions=False):
+        """In order, one reply each; a scripted exception is returned, as `batch` does with
+        `return_exceptions=True`."""
+        out = []
+        for messages in inputs:
+            try:
+                out.append(self.invoke(messages))
+            except Exception as exc:
+                if not return_exceptions:
+                    raise
+                out.append(exc)
+        return out
 
 
 def ai(text="", *calls):

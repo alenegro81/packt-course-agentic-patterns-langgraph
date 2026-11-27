@@ -8,7 +8,9 @@ a grader; `evidence` says where it is in the graph.
 from dataclasses import dataclass
 from typing import Literal
 
-Kind = Literal["figure", "text", "multi_year", "comparison", "out_of_scope", "unanswerable"]
+Kind = Literal[
+    "figure", "text", "multi_year", "comparison", "out_of_scope", "unanswerable", "dependent"
+]
 Status = Literal["answered", "partial", "insufficient_evidence", "out_of_scope"]
 
 
@@ -84,6 +86,28 @@ QUESTIONS: tuple[CourseQuestion, ...] = (
         expected_status="insufficient_evidence",
         expected="Not in the dataset: figures start at fiscal 2016 and 10-K text at fiscal 2023.",
         evidence="none: FY2015 is outside the dataset",
+    ),
+    CourseQuestion(
+        id="q7",
+        kind="dependent",
+        question=(
+            "In which of fiscal 2023 to 2025 was Walmart's net income lowest, and what does its "
+            "10-K for that year say drove the decrease?"
+        ),
+        expected_status="answered",
+        expected=(
+            "Fiscal 2023: $11,680 million (FY2024 $15,511 million, FY2025 $19,436 million). The "
+            "FY2023 10-K (Item 7): lower operating income, which included $3.3 billion of "
+            "opioid-related legal settlement charges and $0.8 billion of reorganization and "
+            "restructuring charges in Walmart International; a gross profit rate down 98 basis "
+            "points (markdowns and merchandise mix in the U.S., higher supply chain costs, LIFO "
+            "charges at Sam's Club); a higher effective tax rate; partly offset by lapping the "
+            "prior year's debt extinguishment charges. The text reads which year to search from "
+            "the figures: the second part depends on the first."
+        ),
+        evidence=(
+            "Facts WMT NetIncomeLoss FY2023-FY2025; WMT FY2023 10-K Item 7 (#0103, #0110, #0112)"
+        ),
     ),
 )
 
