@@ -89,7 +89,7 @@ def run_sub_question(
                                  max_calls_per_round=budget.max_calls_per_round)
             if reason:
                 result.calls.append(CallRecord(tool=name, args=args, ran=False, new=0,
-                                               outcome=reason))
+                                               outcome=reason, refs=[]))
                 messages.append(ToolMessage(reason, tool_call_id=call["id"], name=name))
                 continue
             seen.append(call_key(name, args))
@@ -98,13 +98,14 @@ def run_sub_question(
             found = message.artifact if isinstance(message.artifact, ToolResult) else None
             if found is None:  # the call failed: its message is the error
                 result.calls.append(CallRecord(tool=name, args=args, ran=True, new=0,
-                                               outcome=str(message.content)[:300]))
+                                               outcome=str(message.content)[:300], refs=[]))
                 continue
             fresh = [item for item in found.items if item.ref not in seen_refs]
             seen_refs |= {item.ref for item in fresh}
             result.evidence += fresh
             result.calls.append(CallRecord(tool=name, args=args, ran=True, new=len(fresh),
-                                           outcome=outcome_of(fresh, found.notes)))
+                                           outcome=outcome_of(fresh, found.notes),
+                                           refs=[i.ref for i in fresh]))
     result.stopped_because = "round_budget"
     return result
 

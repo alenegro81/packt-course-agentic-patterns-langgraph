@@ -73,8 +73,8 @@ it answers.
   can compare models on the same questions.
 - **Neo4j** as the graph that holds the filings, with vector and full-text search for retrieval,
   and as the store for the agent's traces and long-term memory.
-- **Neo4j Agent Memory** (`neo4j-agent-memory`, from Neo4j Labs), tested alongside the memory we
-  build by hand.
+- **Neo4j Agent Memory** (`neo4j-agent-memory`, from Neo4j Labs) for the agent's decision traces and
+  the entities it extracts from conversations.
 - **Python** and **Pydantic** for typed state and structured model outputs, with the data coming
   from **SEC EDGAR**.
 
@@ -106,13 +106,14 @@ as parallel ReAct loops, and part of the budget is reserved so the answer and it
 their turn. We'll compare both on a multi-year question, in coverage and in cost.
 
 **Module 4 — Agentic memory, and choosing the right pattern (~30 min)**
-Memory is four things, not one, and we'll implement each: working memory in the graph state,
-thread memory with checkpoints and human-in-the-loop interrupts, an episodic trace of every
-decision stored in Neo4j, and procedural memory as playbooks the agent learns from its own runs.
-We'll then test Neo4j's agent memory library against the memory we built by hand, to see what
-adopting a library gives you and what it takes out of your control. We'll close with an honest
-evaluation, in which learned memory made the agent faster but
-not better, and with a decision tree for choosing the right pattern for your own use case.
+Memory is several things, not one. We'll keep working memory in the graph state, add thread
+memory with checkpoints and a human-in-the-loop interrupt, and then use Neo4j's agent memory
+library to record every decision the agent makes as a trace in Neo4j: each step, each tool call,
+the evidence it retrieved and the evidence it cited, linked to the companies and filings in the
+same graph. The library also extracts entities from the conversation, and we'll see what it gets
+right and what it gets wrong. We'll close with an honest evaluation, in which learned memory made
+the agent faster but not better, and with a decision tree for choosing the right pattern for your
+own use case.
 
 ## Short description (for cards and social posts, under 300 characters)
 
@@ -131,9 +132,9 @@ memory), each first in textbook form and then in the version that held up in pro
 - Implement plan-and-execute in two styles: the classic plan → step → replan loop, and a
   split-call variant where the plan is validated in code and sub-questions run as parallel ReAct
   loops.
-- Give an agent memory at four levels: working memory in the graph state, thread memory with
-  checkpoints and human-in-the-loop interrupts, an episodic trace of every decision, and procedural
-  memory: playbooks the agent learns from its own runs.
+- Give an agent memory at several levels: working memory in the graph state, thread memory with
+  checkpoints and human-in-the-loop interrupts, a trace of every decision in Neo4j, and entities
+  extracted from the conversation, using Neo4j's agent memory library.
 - Measure whether a pattern helped: budgets, call counts and A/B comparisons rather than
   impressions.
 
@@ -156,7 +157,7 @@ memory), each first in textbook form and then in the version that held up in pro
    pure function of a typed verdict.
 3. **Reflection is a second opinion, not a second chance at the same prompt.** A reviewer with its
    own instructions, and the retries it may request, is what makes it work.
-4. **Memory is four things, not one.** Each has its own storage, lifetime and failure mode.
+4. **Memory is several things, not one.** Each has its own storage, lifetime and failure mode.
 5. **Every pattern costs calls.** Know what it buys you; sometimes the answer is "nothing".
 
 ## About the author

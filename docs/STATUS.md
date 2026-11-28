@@ -1,6 +1,6 @@
 # Status
 
-**Last updated:** 2026-11-27 · **Current module:** 4 done (code and notebook; Modules 1-3 done; slides and timing deferred to the course-wide pass)
+**Last updated:** 2026-11-28 · **Current module:** 5 done (code and notebook; Modules 1-4 done; slides and timing deferred to the course-wide pass)
 
 ## Done
 
@@ -166,17 +166,44 @@
   v1, v2, v3. Two runs, no errors: Module 3 9-11 calls, v1 5-9, v2 11, v3 11-16; every agent
   finds the year, the opioid charges come and go in all of them.
 
+- 2026-11-28: Module 5 (Agentic memory). Scope changed and design reviewed first (ADR-0009):
+  `neo4j-agent-memory` 0.8.0 is the main implementation of the decision trace and of entity
+  memory; skill distillation (procedural memory) is out for now; the traced agent is Module 2's
+  extended ReAct. PLAN, OUTLINE, BRIEF and CLAUDE.md updated. Code in `m5_memory/`: `port`
+  (`MemoryPort`, the only importer of the library: sync over a background event loop,
+  `backend="bolt"` explicit, our edges `RETRIEVED` / `CITED` / `TOUCHED` / `MENTIONS {source:
+  'analysis'}`, `adopt_companies` / `unadopt_companies` / `clear`, trace writes logged not
+  raised), `providers` (LangChain model and fastembed behind the library's protocols, so
+  `CallMeter` counts the library's calls), `trace` (`describe`, `outcome_of_run`, `run_traced`
+  over `stream_mode=["updates", "values"]`, with `resume=`), `thread` (`clarify` /
+  `await_user` vs `clarify_and_wait`, `thread_checkpointer`), `queries` (audit queries and two
+  Browser graph views). `CallRecord.refs` added in Module 2 and Module 4 v3. 338 unit tests pass,
+  2 new e2e tests pass against the course Neo4j; ruff clean. Notebook
+  `module_05_memory.ipynb` (56 cells, §5.0-§5.8) run end to end on Azure OpenAI `gpt-5.4-mini`,
+  no errors; saved without outputs. Findings while building it:
+  - The library's `business` ontology labels every extracted company `:Company` (subsidiaries
+    and competitors mixed into the course's five), also with subtypes off: `poleo` instead.
+  - A message gets either extraction or explicit mentions, not both; the library's
+    `touched_entities` matches by name and type (a duplicate Walmart before adoption): the port
+    writes those edges by ticker.
+  - Extraction errors worth showing (in the notebook): citation handles become entities
+    (`NVDA FY2023 Revenues`), `MSFT` and Microsoft split, resolution merged "fiscal 2024" into
+    an existing "fiscal 2025" and proposes `SAME_AS` for "Walmart U.S." → Walmart.
+  - One node vs two on resume: 7 vs 6 model calls (the clarifying question generated twice).
+  - LangGraph blocks deserialising unregistered types from a checkpoint (`QueryAnalysis`, then
+    `ReportedFact` in `get_state_history`): `thread_checkpointer` registers them.
+  - Library calls: one extraction per message, 14 calls for the seven questions and answers.
+
 ## Next session: start here
 
-Module 5 (Agentic memory). Same order as before: complete every module first; length, timing and
-slides wait for the course-wide pass (PLAN.md).
+Module 6 (Wrap-up): the pattern decision tree and the per-pattern checklist (PLAN.md). Then the
+course-wide pass: slides and timing for Modules 1-5.
 
-1. Read the Module 5 source-map entries (`[S5.*]`) and their source files, segment 5 in
-   COURSE_OUTLINE.md, and what Module 5 builds on (Module 4's state and `CallCounter`, Module 2's
-   knowledge and attempt log).
-2. Propose the Module 5 states, schemas and node signatures for review before writing code.
+Open for Module 5, when we come back to it: trace plan-and-execute v3 with a sequential
+`execute` whose state update carries its tool calls (ADR-0009, decision 3); skill distillation
+from the traces (`[S5.5]`); an optional GLiNER / spaCy extraction cell.
 
-Deferred to the course-wide pass: Modules 1-4 slides and timing (including the `[S4.5]` overview
+Deferred to the course-wide pass: Modules 1-5 slides and timing (including the `[S4.5]` overview
 slide); the `gpt-oss:20b` run of every notebook. Still open: review ADR-0004 (proposed); settle
 D1d (13 MB).
 

@@ -23,6 +23,7 @@ class CallRecord(TypedDict):
     ran: bool  # False when a guard stopped it
     new: int  # items not seen in earlier rounds
     outcome: str  # one line: what came back and from where, why it did not run, or the error
+    refs: list[str]  # the new items' refs: which call found which evidence (Module 5's trace)
 
 
 class ExtendedState(TypedDict):

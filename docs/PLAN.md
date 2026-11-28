@@ -175,20 +175,25 @@ ADR-0008).
       OpenAI `gpt-5.4-mini`; `[S4.5]` as source only (§4.7)
 - [ ] Overview slide for the scaled design `[S4.5]` (deferred to the course-wide pass)
 
-## Module 5 — Memory ⬜
+## Module 5 — Memory 🚧
 
-- [ ] Working memory: reducer, knowledge, a small evidence ledger with handles `[S5.1]`
-- [ ] Thread memory: `InMemorySaver`, `interrupt()` and `Command(resume=...)`, one-node vs two-node
-      version `[S5.2]`
-- [ ] Episodic memory: reduced trace schema in Neo4j, writer called from every node, five audit
-      queries `[S5.3]`
-- [ ] Neo4j Agent Memory (`neo4j-agent-memory`, Neo4j Labs) tested against the hand-built memory,
-      behind a thin port, with extraction and enrichment off `[S5.4]` (promised in the course
-      brief; version to pin when implemented)
-- [ ] Procedural memory: curate graph (reflector → curator → operations) and guidance graph
-      (classify → extract with source ids) on LangGraph `Store`, then on Neo4j `[S5.5]`
-- [ ] Evaluation notebook: guidance off vs on over the question set; slide with the original
-      result `[S5.6]`
+Scope changed (ADR-0009): `neo4j-agent-memory` is the main implementation of the trace and of
+entity memory; skill distillation (procedural memory) is out for now.
+
+- [x] Plan and design reviewed; decisions in [ADR-0009](adr/0009-module-5-memory-library-traces-and-entities.md)
+- [x] Working memory: recap only (reducers, knowledge, attempt log from Modules 2-4) `[S5.1]`
+- [x] Thread memory: `InMemorySaver`, `interrupt()` and `Command(resume=...)`; clarification turn,
+      one-node vs two-node version `[S5.2]`
+- [x] `MemoryPort` over `neo4j-agent-memory==0.8.0` (sync, background loop, `MEMORY_API_KEY`
+      guard); LLM and embedding providers over `get_llm()` and fastembed `[S5.4]`
+- [x] Decision trace of the Module 2 extended ReAct: `run_traced` over the update stream,
+      `describe` / `outcome_of_run` (pure, unit-tested), `RETRIEVED` / `CITED` edges, `refs` on
+      `CallRecord`; audit queries `[S5.3]`, `[S5.4]`
+- [x] Entity extraction: question and answer as messages, LLM extractor, `business` schema,
+      explicit company mentions; `:Company` adopted as `:Entity` (reversible)
+- [x] Notebook `module_05_memory.ipynb`; graph views in Neo4j Browser
+- [ ] Later, maybe: trace plan-and-execute v3 with a sequential `execute`
+- [ ] Out for now: procedural memory / playbooks `[S5.5]`; [S5.6] stays as the closing slide
 
 ## Module 6 — Wrap-up ⬜
 

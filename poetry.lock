@@ -2556,6 +2556,57 @@ pandas = ["numpy (>=1.21.2,<3.0.0)", "pandas[timezone] (>=1.1.0,<4.0.0)"]
 pyarrow = ["pyarrow (>=6.0.0,<26.0.0)"]
 
 [[package]]
+name = "neo4j-agent-memory"
+version = "0.8.0"
+description = "A comprehensive memory system for AI agents using Neo4j"
+optional = false
+python-versions = ">=3.11"
+groups = ["main"]
+files = [
+    {file = "neo4j_agent_memory-0.8.0-py3-none-any.whl", hash = "sha256:5ebe42298fd0380d7c5079817f39bf619efefbe474bc15fe1433801c1766482d"},
+    {file = "neo4j_agent_memory-0.8.0.tar.gz", hash = "sha256:6e5c9c4bd7ac32e6688bb6fc1619d3c15b918b6777b122e135873f2a59ab09b2"},
+]
+
+[package.dependencies]
+neo4j = ">=5.20,<7"
+pydantic = ">=2.0.0"
+pydantic-settings = ">=2.0.0"
+typing-extensions = ">=4.4"
+
+[package.extras]
+all = ["agent-framework-core (>=1.13,<2)", "anthropic (>=1.0,<2)", "crewai (>=1.0,<2)", "langchain-core (>=1.0,<2)", "litellm (>=1.50,<2)", "llama-index-core (>=0.14,<1)", "openai (>=2.0,<4)", "pydantic-ai-slim[openai] (>=2.0,<3)", "rapidfuzz (>=3.0.0)"]
+anthropic = ["anthropic (>=1.0,<2)"]
+aws = ["boto3 (>=1.26.0)"]
+bedrock = ["boto3 (>=1.26.0)"]
+cli = ["click (>=8.0.0)", "rich (>=13.0.0)"]
+crewai = ["crewai (>=1.0,<2)"]
+extraction = ["gliner2[local] (>=2.0,<3)", "protobuf (>=5)", "sentencepiece (>=0.2)", "spacy (>=3.7.0)"]
+full = ["agent-framework-core (>=1.13,<2)", "anthropic (>=1.0,<2)", "crewai (>=1.0,<2)", "gliner2[local] (>=2.0,<3)", "instructor (>=1.7,<2)", "langchain-core (>=1.0,<2)", "litellm (>=1.50,<2)", "llama-index-core (>=0.14,<1)", "openai (>=2.0,<4)", "protobuf (>=5)", "pydantic-ai-slim[openai] (>=2.0,<3)", "rapidfuzz (>=3.0.0)", "sentence-transformers (>=3.0,<7)", "sentencepiece (>=0.2)", "spacy (>=3.7.0)"]
+fuzzy = ["rapidfuzz (>=3.0.0)"]
+gliner = ["gliner2[local] (>=2.0,<3)", "protobuf (>=5)", "sentencepiece (>=0.2)"]
+gliner2 = ["gliner2[local] (>=2.0,<3)", "protobuf (>=5)", "sentencepiece (>=0.2)"]
+google = ["google-cloud-aiplatform (>=2.0,<3)", "google-genai (>=1.66)"]
+google-adk = ["google-adk (>=2.0,<3)", "google-genai (>=1.0)"]
+instructor = ["instructor (>=1.7,<2)"]
+langchain = ["langchain-core (>=1.0,<2)"]
+langchain-agents = ["langchain (>=1.0,<2)", "langchain-core (>=1.0,<2)"]
+litellm = ["litellm (>=1.50,<2)"]
+llamaindex = ["llama-index-core (>=0.14,<1)"]
+mcp = ["fastmcp (>=4.0,<5)"]
+microsoft-agent = ["agent-framework-core (>=1.13,<2)"]
+nams = ["httpx (>=0.27.0)"]
+observability = ["opentelemetry-api (>=1.20.0)", "opentelemetry-sdk (>=1.20.0)"]
+openai = ["openai (>=2.0,<4)"]
+openai-agents = ["openai (>=2.0,<4)"]
+opentelemetry = ["opentelemetry-api (>=1.20.0)", "opentelemetry-exporter-otlp (>=1.20.0)", "opentelemetry-sdk (>=1.20.0)"]
+opik = ["opik (>=1.0.0)"]
+pydantic-ai = ["pydantic-ai-slim[openai] (>=2.0,<3)"]
+sentence-transformers = ["sentence-transformers (>=3.0,<7)"]
+spacy = ["spacy (>=3.7.0)"]
+strands = ["boto3 (>=1.26.0)", "strands-agents (>=1.52,<2)"]
+vertex-ai = ["google-cloud-aiplatform (>=2.0,<3)", "google-genai (>=1.66)"]
+
+[[package]]
 name = "neo4j-graphrag"
 version = "1.22.0"
 description = "Python package to allow easy integration to Neo4j's GraphRAG features"
@@ -5718,4 +5769,4 @@ cffi = ["cffi (>=1.17,<2.0) ; platform_python_implementation != \"PyPy\" and pyt
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.15"
-content-hash = "6eff6e1d67f268b8390ed5842359ce873ab6fd288c100f5315b414fd671354cf"
+content-hash = "29beb11849165ad13d5029e472ecd50e3472f777177623de594ca66e5128d625"

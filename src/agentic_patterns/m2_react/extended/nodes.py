@@ -105,7 +105,8 @@ def execute(
             name, args, index=i, seen=seen, known=by_name, max_calls_per_round=max_calls_per_round
         )
         if reason:
-            records.append(CallRecord(tool=name, args=args, ran=False, new=0, outcome=reason))
+            records.append(CallRecord(tool=name, args=args, ran=False, new=0, outcome=reason,
+                                      refs=[]))
             blocks.append(f"{header}\n{reason}")
             continue
         seen.append(call_key(name, args))
@@ -113,7 +114,8 @@ def execute(
         result = message.artifact if isinstance(message.artifact, ToolResult) else None
         if result is None:  # the call failed: its message is the error
             error = str(message.content)
-            records.append(CallRecord(tool=name, args=args, ran=True, new=0, outcome=error[:300]))
+            records.append(CallRecord(tool=name, args=args, ran=True, new=0, outcome=error[:300],
+                                      refs=[]))
             blocks.append(f"{header}\n{error}")
             continue
         fresh = [item for item in result.items if item.ref not in seen_refs]
@@ -123,7 +125,7 @@ def execute(
             notes.append(f"{repeated} result(s) already seen in earlier rounds, not repeated.")
         new_items += fresh
         records.append(CallRecord(tool=name, args=args, ran=True, new=len(fresh),
-                                  outcome=outcome_of(fresh, notes)))
+                                  outcome=outcome_of(fresh, notes), refs=[i.ref for i in fresh]))
         blocks.append(f"{header}\n{ToolResult(fresh, notes).render()}")
     return {"attempts": records, "evidence": new_items, "round_results": blocks}
 
