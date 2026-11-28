@@ -100,7 +100,7 @@ decision, 2026-10-31). `m1_workflow/` stays empty for now.
 - [x] Run on the workshop provider (Azure OpenAI `gpt-5.4-mini`), 2026-10-31
 - [x] §1.4 one-shot RAG: baseline as four functions `[S1.1]` (fails on q4, runs q5), then the
       graph (analyse → `Send` per company to `search_text` / `lookup_facts` → `check_evidence` →
-      generate / insufficient / decline), `astream`, `recursion_limit`; exercise (3-node
+      generate / insufficient / decline), `stream` (`astream` removed 2026-11-28, D4), `recursion_limit`; exercise (3-node
       baseline graph) with solution; "when a graph is overkill" `[S1.6]`. All six questions end
       with their expected status on Azure OpenAI `gpt-5.4-mini` (2026-11-18)
 - [ ] `slides/modules/module_01_workflow.md` (deferred to the course-wide pass)

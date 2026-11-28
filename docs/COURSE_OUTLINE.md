@@ -52,7 +52,7 @@ multi-hop. Rewrite it as a `StateGraph` and name each element as it appears.
 | Dependency injection | `functools.partial` or closures, so models and tools are not stored in the state `[S1.2]`, `[S1.3]` |
 | Edges | `START → a → b → END`; then a conditional edge |
 | Routing | The node decides and writes `next`; the edge only reads it: `lambda s: s["next"]` `[S1.3]` |
-| Compile and run | `compile()`, `invoke`, `stream` / `astream` for step-by-step output, `recursion_limit` |
+| Compile and run | `compile()`, `invoke`, `stream` for step-by-step output, `recursion_limit` |
 | A deterministic router | Python, not an LLM, decides which branches run when the decision is a data check `[S1.5]` |
 
 **Discussion: when a graph is overkill.** A bounded `for` loop with no branching does not need a
@@ -185,7 +185,7 @@ a final reflection that can re-run one sub-question.
 | Knowledge | raw step outputs | curated by the replanner | extracted per sub-question, verified |
 | LLM calls | grows with steps × 2 | grows with steps × 2 | planner + loops + 3, capped |
 
-**Framework note:** v3 fans out inside a node (`asyncio.gather` / thread pool). Show LangGraph's
+**Framework note:** v3 fans out inside a node (a thread pool). Show LangGraph's
 `Send` API as the native alternative and discuss the trade-off (graph-visible parallelism vs a
 shared per-question budget counter).
 

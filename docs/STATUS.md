@@ -150,17 +150,31 @@
   11 calls; v1 answered q7 in 5 to 9 calls across runs, and returned its plan once (run 1);
   reserve off 20/20 calls spent, on 12/20; `Send` two waves, 8 calls.
 
+- 2026-11-28: Modules 1 and 3 re-run in full with q7 in the question set (Azure OpenAI
+  `gpt-5.4-mini`; no errors; Module 2 does not loop over the set). Every question has its expected
+  status in both. Module 3's agent answers q7 in 11 calls (4 rounds). Module 1's one-shot
+  workflow also says `answered` on q7, but it searched all three years before knowing the year
+  and answered the second part from the FY2024 10-K: `check_evidence` checks that evidence
+  exists, not that it is the right evidence. Module 1 §1.4 now prints q7 and says so, pointing
+  at Module 4; "six questions" became seven in Modules 1 and 3.
+- 2026-11-28: no `async` left in the course (D4): Module 1 §1.4 streams with `stream` (the
+  `astream` / top-level `await` demo and its recap row removed; re-run, no errors);
+  COURSE_OUTLINE updated. Module 4's intro rewritten: Module 3's agent already answers q7, so
+  plan-and-execute is motivated by control (the plan as data, parallel work, one job per call,
+  verification per part, one budget), not by ReAct failing.
+  §4.8 now compares four agents on q7: Module 3's agent (wired as in §3.5, in a given cell) and
+  v1, v2, v3. Two runs, no errors: Module 3 9-11 calls, v1 5-9, v2 11, v3 11-16; every agent
+  finds the year, the opioid charges come and go in all of them.
+
 ## Next session: start here
 
 Module 5 (Agentic memory). Same order as before: complete every module first; length, timing and
 slides wait for the course-wide pass (PLAN.md).
 
-1. Re-run the Module 1 and Module 3 notebooks' question loops: they now include q7 (not done in
-   the Module 4 session).
-2. Read the Module 5 source-map entries (`[S5.*]`) and their source files, segment 5 in
+1. Read the Module 5 source-map entries (`[S5.*]`) and their source files, segment 5 in
    COURSE_OUTLINE.md, and what Module 5 builds on (Module 4's state and `CallCounter`, Module 2's
    knowledge and attempt log).
-3. Propose the Module 5 states, schemas and node signatures for review before writing code.
+2. Propose the Module 5 states, schemas and node signatures for review before writing code.
 
 Deferred to the course-wide pass: Modules 1-4 slides and timing (including the `[S4.5]` overview
 slide); the `gpt-oss:20b` run of every notebook. Still open: review ADR-0004 (proposed); settle
