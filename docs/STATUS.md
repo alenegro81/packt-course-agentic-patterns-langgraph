@@ -1,6 +1,6 @@
 # Status
 
-**Last updated:** 2026-11-27 · **Current module:** 4 (code done, notebook next; Modules 1-3 done; slides and timing deferred to the course-wide pass)
+**Last updated:** 2026-11-27 · **Current module:** 4 done (code and notebook; Modules 1-3 done; slides and timing deferred to the course-wide pass)
 
 ## Done
 
@@ -131,24 +131,40 @@
   - Table figures written without a scale word (Item 8, "in millions") fail the guard once the
     answer adds "million"; the answer retry drops them. Known guard limitation (ADR-0007).
 
+- 2026-11-27: Module 4 notebook (`notebooks/module_04_plan_execute.ipynb`, 66 cells, §4.0-§4.8),
+  run end to end three times on Azure OpenAI `gpt-5.4-mini` (about 3 minutes per run). v3 is
+  run node by node on q7, then wired; the reserve is shown with a scripted model (no cost);
+  `[S4.5]` is markdown only (§4.7). Saved without outputs, like Modules 1-3. Changes to the
+  code found while running it:
+  - `v3_split.nodes.route` (untyped): Module 2's `route` is hinted `ExtendedState`, LangGraph
+    adds that schema's channels, and the graph fails to build (`attempts` clashes). Unit test
+    added (311 in all).
+  - Planner prompt: the concept-lookup split came back on q3 and q6 (2 plans in 7), leaving the
+    answer `partial`; once, on q7, the planner hedged with one conditional sub-question per
+    candidate year (4 sub-questions, 19 calls, `partial`). Two rules added (every sub-question
+    asks for something the answer will state; one dependent sub-question, never one per possible
+    result); 34 of 34 plans as intended afterwards. ADR-0008 consequences updated.
+  - The streamed v2 run uses `stream`, not `astream`: synchronous throughout (D4).
+  Last run: v3 expected status on q1-q7 (6-11 calls; the guard caught q3's "3.8x" and the
+  answer retry fixed it; q7 answered with the opioid charges in 11 calls); v2 answered q7 in
+  11 calls; v1 answered q7 in 5 to 9 calls across runs, and returned its plan once (run 1);
+  reserve off 20/20 calls spent, on 12/20; `Send` two waves, 8 calls.
+
 ## Next session: start here
 
-Module 4 notebook. Same order as before: complete every module first; length, timing and slides
-wait for the course-wide pass (PLAN.md).
+Module 5 (Agentic memory). Same order as before: complete every module first; length, timing and
+slides wait for the course-wide pass (PLAN.md).
 
-1. Read ADR-0008 and the Module 4 code (`m4_plan_execute/`); the smoke-run wiring of every graph
-   is the notebook's starting point (v1, v2, v3 and `Send` wired as in ADR-0008 §1-6).
-2. Write `notebooks/module_04_plan_execute.ipynb` as agreed (2026-11-27): v1 wired and run on q7
-   (calls via `CallMeter`); v2 wired and run on q7 with the `astream` pretty-printer,
-   `next_after_replan` on hand-made `Act`s; v3 node by node (`validate_plan` on a broken
-   `LlmPlan`, `waves`, `execute`, `extract` with a dropped fact), then wired, on q7, q3, q4 and
-   all seven statuses; the reserve with a scripted always-calling model, reserve off vs on (no
-   cost); the `Send` variant wired for the execute part on q7; `[S4.5]` as source only;
-   hands-on: v1 vs v2 vs v3 on q7 (calls, coverage, status).
-3. Re-run the Module 1 and Module 3 notebooks' question loops: they now include q7.
+1. Re-run the Module 1 and Module 3 notebooks' question loops: they now include q7 (not done in
+   the Module 4 session).
+2. Read the Module 5 source-map entries (`[S5.*]`) and their source files, segment 5 in
+   COURSE_OUTLINE.md, and what Module 5 builds on (Module 4's state and `CallCounter`, Module 2's
+   knowledge and attempt log).
+3. Propose the Module 5 states, schemas and node signatures for review before writing code.
 
-Deferred to the course-wide pass: Modules 1-3 slides and timing; the `gpt-oss:20b` run of every
-notebook. Still open: review ADR-0004 (proposed); settle D1d (13 MB).
+Deferred to the course-wide pass: Modules 1-4 slides and timing (including the `[S4.5]` overview
+slide); the `gpt-oss:20b` run of every notebook. Still open: review ADR-0004 (proposed); settle
+D1d (13 MB).
 
 ## Provisional decisions to confirm
 

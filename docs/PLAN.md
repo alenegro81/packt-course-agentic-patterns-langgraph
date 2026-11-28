@@ -171,7 +171,8 @@ ADR-0008).
 - [x] q7 (dependent) in `common/questions.py`
 - [x] Live smoke run, Azure OpenAI `gpt-5.4-mini` (2026-11-27): v3 gets the expected status on
       q1-q7; v2 answers q7; v1 ends q7 with its remaining plan as the response
-- [ ] Notebook `module_04_plan_execute.ipynb`
+- [x] Notebook `module_04_plan_execute.ipynb` (2026-11-27): §4.0-§4.8, run end to end on Azure
+      OpenAI `gpt-5.4-mini`; `[S4.5]` as source only (§4.7)
 - [ ] Overview slide for the scaled design `[S4.5]` (deferred to the course-wide pass)
 
 ## Module 5 — Memory ⬜

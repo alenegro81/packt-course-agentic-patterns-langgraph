@@ -32,6 +32,13 @@ from agentic_patterns.m4_plan_execute.v3_split.plan import LlmPlan, QuestionPlan
 from agentic_patterns.m4_plan_execute.v3_split.prompts import build_plan_message
 
 
+def route(state: Mapping[str, Any]) -> str:
+    """The one router: reads the `next` the last deciding node wrote. Typed as a plain mapping:
+    LangGraph adds a router's TypedDict hint to the graph's channels, and Module 2's `route`
+    (hinted `ExtendedState`) clashes with this state's `attempts`."""
+    return state["next"]
+
+
 def analyse(state: Mapping[str, Any], *, llm, counter: CallCounter) -> dict:
     """Node: `common.analysis.analyse`, charged to the counter like every other model call. It is
     the first call of the run, so the budget never refuses it."""

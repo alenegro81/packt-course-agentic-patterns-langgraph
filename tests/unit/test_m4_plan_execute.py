@@ -47,6 +47,7 @@ from agentic_patterns.m4_plan_execute.v3_split.nodes import (
     plan,
     retry_targets,
     review,
+    route,
     without_facts,
 )
 from agentic_patterns.m4_plan_execute.v3_split.plan import (
@@ -57,6 +58,7 @@ from agentic_patterns.m4_plan_execute.v3_split.plan import (
     validate_plan,
     waves,
 )
+from agentic_patterns.m4_plan_execute.v3_split.state import PlanExecuteState
 from tests.unit.llm_fakes import FAKE_TOOLS, FakeLLM, ai, chunk, fact
 
 BUDGET = PlanBudget()
@@ -602,3 +604,13 @@ def test_analyse_is_charged_to_the_counter():
     counter = CallCounter(5)
     out = analyse({"question": "Q?"}, llm=FakeLLM(reply), counter=counter)
     assert out["next"] == "retrieve" and out["tickers"] == ["WMT"] and counter.used == 1
+
+
+def test_route_compiles_with_the_v3_state():
+    """Module 2's `route` is hinted `ExtendedState`; LangGraph would add its channels and clash
+    on `attempts`. v3's own router is untyped."""
+    graph = StateGraph(PlanExecuteState)
+    graph.add_node("check", lambda s: {"next": "end"})
+    graph.add_edge(START, "check")
+    graph.add_conditional_edges("check", route, {"end": END})
+    assert graph.compile().invoke({"question": "Q?"})["next"] == "end"

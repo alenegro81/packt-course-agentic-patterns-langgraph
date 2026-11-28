@@ -32,15 +32,21 @@ Classify the question (`mode`):
 Split by what the tools need, not by period alone:
 - The reported figures of one company over several years are ONE sub-question: one get_figures \
 call takes a list of years. Finding the concept names and fetching the figures are steps of that \
-same sub-question, not two.
+same sub-question, not two: a sub-question that only finds a concept name yields nothing the \
+answer can use, and leaves the answer partial.
 - Text from the 10-Ks needs one sub-question per company and fiscal year to read.
 - Different companies are different sub-questions.
 
 Rules:
 - Each `text` is self-contained: it names the company, what to find and the fiscal years.
+- Every sub-question asks for something the answer will state: figures or what a 10-K says. The \
+agents look up concept names and section numbers themselves, inside the sub-question that needs \
+them.
 - `depends_on` only when a sub-question cannot start without another's result (for example, \
 which year to read). Its text then says how to use that result ("the year found by s1"), and \
-its `fiscal_years` stays empty when the year is what it depends on.
+its `fiscal_years` stays empty when the year is what it depends on. Write ONE such \
+sub-question, never one per possible result ("if fiscal 2025 is the lowest year..."): the agent \
+that runs it sees s1's result.
 - At most {max_sub_questions} sub-questions. Ids are s1, s2, ...
 - Never write a figure that is not in the question.
 - Put `sub_questions` last.

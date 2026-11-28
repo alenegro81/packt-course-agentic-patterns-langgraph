@@ -91,5 +91,17 @@ ADR-0052). The sources differ in ways the course has to settle:
   when s2 finds the expense discussion (1 run in 4).
 - Figures in passages written without a scale word (tables "in millions") fail the guard when
   the answer adds "million": the answer retry then drops them. Known guard limitation (ADR-0007).
+- Notebook run (2026-11-27): the planner still split "find the concept" from "get the figures"
+  on q3 and q6 (2 plans in 7); the concept sub-question yields no fact and the answer ends
+  `partial`. Python cannot tell such a sub-question from a real one (treating it as covered
+  when its dependents have facts would also pass a q7 whose figures failed), so the planner
+  prompt states the rule twice: with its reason, and as "every sub-question asks for something
+  the answer will state". 18 plans in 18 then split as intended.
+- Once, the planner hedged on q7: one conditional sub-question per candidate year ("if fiscal
+  2025 is the lowest..."), 4 sub-questions, 19 calls, `partial`. The prompt now asks for one
+  dependent sub-question, never one per possible result (16 plans in 16 then as intended, 8
+  of them q7). [S4.5]'s template refinement is the structural fix; the notebook says so.
+- v3 has its own untyped `route`: LangGraph adds a router's TypedDict hint to the graph's
+  channels, and Module 2's `route` (hinted `ExtendedState`) clashes on `attempts`.
 - Adding q7 changes the shared question set that Modules 1-3 loop over: their notebooks now run
   seven questions.
