@@ -292,3 +292,12 @@ def test_two_pass_shows_a_the_passages_and_b_the_list():
     second = llm.prompts[1][1].content
     assert f"Risks already listed:\n- Supplier dependence [{REF1}]" in second
     assert "passage 1" in second and llm.prompts[0][0].content != llm.prompts[1][0].content
+
+
+def test_build_reflecting_compiles_the_module_3_agent():
+    from agentic_patterns.m3_reflection.graph import build_reflecting
+    from tests.unit.llm_fakes import FAKE_TOOLS
+
+    app = build_reflecting(FakeLLM(), FAKE_TOOLS, "strategy prompt")
+    assert set(app.get_graph().nodes) >= {"analyse", "decline", "strategy", "execute",
+                                          "evaluate", "answer", "check", "review"}

@@ -142,54 +142,59 @@ cannot reach; never let the reviewer's verdict be the stopping rule.
 
 ## 4 · Plan-and-execute (35 min)
 
-**Goal:** see two plan-and-execute designs side by side and know when to use each.
+**Goal:** see three plan-and-execute designs, each fixing what the one before could not do, and
+know when each is worth its cost. (Design: ADR-0010.)
 
-**v1 — the tutorial loop (8 min)** `[S4.1]`: planner → execute step 1 with a ReAct sub-agent →
-replanner (returns a final `Response` or the remaining `Plan`) → loop.
+**v1 — plan once, check progress (7 min)** `[S4.1]`: planner → execute the step at a cursor with a
+ReAct sub-agent → a **checker** (its own prompt; flat `Check`, decision last: *answer* or
+*continue*) → loop. The checker never changes the plan; Python advances the cursor, so the plan's
+length bounds the run. One sentence on the LangGraph tutorial, whose replanner rewrites the
+remaining plan after every step (`Union[Response, Plan]`).
 
 **v2 — the replanner as knowledge curator (8 min)** `[S4.2]`: structured steps
 (`action`, `description`, `reason`); the replanner always rewrites a curated `knowledge` field and
-chooses exactly one of *answer*, *continue*, or *send feedback to the planner for a full replan*. A
-flat output schema instead of a `Union`, because some providers' structured output rejects
-`oneOf`. Prompts written for full autonomy: no step may ask the user anything.
+chooses *answer*, *continue* (Python advances the cursor) or *replan* (feedback to the planner for
+a new plan). A flat `Act` with the decision last, because some providers' structured output
+rejects `oneOf`; `open_moves` and `next_after_replan` enforce the step and replan budgets. Prompts
+written for full autonomy: no step may ask the user anything.
 
-**v3 — the split-call variant (14 min)** `[S4.3]`, `[S4.4]`:
+**v3 — sub-questions, one agent each, a joiner (15 min)** `[S4.3]`, `[S4.5]`:
 
 ```
-plan (one call) → validate in Python → execute sub-questions (parallel ReAct loops, in dependency waves)
-               → extract knowledge → answer → reflect → {accept | partial | retry retrieval | retry answer | give up}
+plan ─fan_out─┬→ END                          (out of scope: one call, no retrieval)
+              └→ sub_agent × N (Send) → join ─┬→ plan   (what is still missing; 2 rounds at most)
+                                              └→ END    (the final answer, an honest status)
 ```
 
-- The planner classifies the question (`point_lookup` / `multi_period` / `multi_part`) and returns
-  sub-questions with `depends_on`. It runs **once**: there is no replanner after every step.
-- **Python owns plan validity:** duplicate ids, truncation to the budget, dangling or cyclic
-  dependencies and empty plans are each corrected and recorded.
-- Execution in **waves**: independent sub-questions run in parallel; a dependent one sees its
-  dependencies' evidence.
-- Re-execution is targeted: a retrieval retry re-runs only the sub-questions that found nothing.
-- **Budget reserve:** the executor loops may not spend the calls that extraction, the answer and
-  the reflection will need. (This was found the hard way: a 10-year fan-out spent 55 of 60 calls.)
+- **The planner decides scope first** (the analysis fields of Module 1; Python applies the same
+  rule), then writes self-contained sub-questions that can be asked **now**: a part that depends
+  on another's answer waits for the next round.
+- **Python owns plan validity:** empty and repeated sub-questions dropped, at most four, ids
+  numbered across rounds.
+- **Each sub-question is answered by Module 3's agent**, unchanged, in parallel with `Send`; each
+  ends with its own status (a decline included).
+- **The joiner** (LLMCompiler's term) collects the round's answers, curates the knowledge, lists
+  what is missing, and either answers in the same call or sends the planner back. Python enforces
+  the round budget and computes the status from the parts.
 
-**At scale (5 min, overview only)** `[S4.5]`: a compiled sub-question *subgraph* called once per
-sub-question; Python resolves every factual part of the plan (company, fiscal years, documents);
-template sub-questions are refined into one per period once earlier answers arrive; synthesis plus
-a final reflection that can re-run one sub-question.
+**What v3 leaves out (5 min, prose only)** `[S4.4]`, `[S4.5]`: a final checker for figures the
+joiner computes (Module 3's guard over every sub-agent's evidence); verified fact extraction; one
+call budget for the whole run, with a reserve for the work after the fan-out; plans resolved in
+Python and template refinement.
 
 **Comparison slide:**
 
-| | v1 tutorial | v2 curated | v3 split calls |
+| | v1 fixed plan | v2 curated | v3 sub-questions |
 |---|---|---|---|
-| Plan owner | LLM | LLM | LLM proposes, Python validates |
-| Replanning | after every step | after every step, or full replan | none; reflection can re-run sub-questions |
-| Execution | sequential, one step at a time | sequential | parallel waves |
-| Knowledge | raw step outputs | curated by the replanner | extracted per sub-question, verified |
-| LLM calls | grows with steps × 2 | grows with steps × 2 | planner + loops + 3, capped |
+| Plan | free-text steps, fixed | structured steps; a new plan on replan | sub-questions, per round |
+| Judged by | a checker after each step | a replanner after each step | a joiner after each round |
+| Execution | sequential ReAct steps | sequential ReAct steps | Module 3's agent per sub-question, in parallel |
+| Knowledge | raw step results | curated by the replanner | checked sub-answers, curated by the joiner |
+| Ending | free text | free text | an honest status |
+| LLM calls (q7, our runs) | 9 | 11-12 | 13-27, depending on the plan |
 
-**Framework note:** v3 fans out inside a node (a thread pool). Show LangGraph's
-`Send` API as the native alternative and discuss the trade-off (graph-visible parallelism vs a
-shared per-question budget counter).
-
-**Hands-on:** run a multi-year question through v1 and v3; compare calls and coverage.
+**Hands-on:** run q7 through Module 3's agent and v1, v2, v3; compare calls, coverage, and which
+ones can say in a field that the answer is incomplete.
 
 ## 5 · Agentic memory (30 min)
 
@@ -222,8 +227,8 @@ Neo4j.
 ## 6 · Wrap-up (5 min)
 
 - A decision tree: fixed path known? → workflow. Tools but short horizon? → ReAct. Correctness
-  matters more than latency? → add a reviewer. Many independent parts? → split-call
-  plan-and-execute. Repeated tasks with feedback? → consider learned memory, and measure it.
+  matters more than latency? → add a reviewer. Many independent parts? → plan-and-execute with
+  sub-question agents. Repeated tasks with feedback? → consider learned memory, and measure it.
 - The checklist each pattern must pass: typed state, decisions in nodes, budgets in Python, honest
   statuses, a trace of every decision.
 

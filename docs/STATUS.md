@@ -1,6 +1,6 @@
 # Status
 
-**Last updated:** 2026-11-28 · **Current module:** 5 done (code and notebook; Modules 1-4 done; slides and timing deferred to the course-wide pass)
+**Last updated:** 2026-12-14 · **Current module:** Module 4 reduced (ADR-0010); Modules 1-5 done; slides and timing deferred to the course-wide pass
 
 ## Done
 
@@ -194,18 +194,61 @@
     `ReportedFact` in `get_state_history`): `thread_checkpointer` registers them.
   - Library calls: one extraction per message, 14 calls for the seven questions and answers.
 
+- 2026-12-14: **Module 4 reduced** (D17', ADR-0010, supersedes most of ADR-0008), after a
+  discussion with the instructor: the course is long to present, and Module 4 was the largest.
+  We checked the LangGraph tutorial (commit `23961cf`): its replanner is the planner's prompt
+  plus the steps done and rewrites the remaining plan every step (`Union[Response, Plan]`).
+  - v1 `v1_fixed_plan.py` (was `v1_tutorial.py`): plan once, the executor runs the step at a
+    cursor (and sees the results so far), a checker with its own prompt returns `Check(...,
+    decision: continue | answer)`; Python advances the cursor (`next_after_check`).
+  - v2: `Act(knowledge, answer, feedback, decision)`; `continue` advances the cursor, the model
+    no longer returns steps; `open_moves` + `next_after_replan`; the message lists the open moves.
+  - v3 `v3_subquestions.py` (replaces `v3_split/`, 970 lines → 380): `plan → sub_agent × N
+    (Send) → join → plan | END`. The planner proposes the scope fields of `QueryAnalysis` and
+    Python applies Module 1's rule (`scope_problem`), so q5 costs one call; sub-questions are
+    plain strings, no dependencies (a dependent part is the next round's); Module 3's agent per
+    sub-question; a joiner that answers in the same call or replans with `missing`; 2 rounds,
+    4 sub-questions; `final_status` from the coverage and the sub-agents' statuses. No final
+    checker in code: §4.5 recommends Module 3's guard over every sub-agent's evidence.
+  - `build_reflecting` / `PARSE_RETRY` moved to `m3_reflection/graph.py` (Module 3 §3.5 and
+    Module 4 import it); `common.answers.out_of_scope_answer`. Module 4 tests rewritten (49),
+    one test for `build_reflecting`: 338 unit tests pass; ruff clean.
+  - Notebook rewritten: §4.0-§4.6, 43 cells (was 67), run end to end on Azure OpenAI
+    `gpt-5.4-mini` (about 5 minutes); saved without outputs. COURSE_OUTLINE, COURSE_BRIEF,
+    SOURCE_MAP, PLAN and CLAUDE.md updated.
+  Findings while running it (four smoke runs and the notebook run):
+  - The planner still writes q7's dependent part in round 1 about half the time ("the 10-K of
+    the year with the lowest net income", or all three years' 10-Ks), despite the prompt rule
+    added for it; q7 then costs 13-27 calls instead of a clean two rounds. Every run answered q7.
+  - The joiner replanned q6 (a year outside the data) until its prompt said that data outside
+    the dataset's years is not missing; since then q6 ends in one round, 6-8 calls.
+  - q4 ended `partial` once: the Home Depot sub-agent's answer failed Module 3's check (a tool
+    call cited in square brackets, the known 2b grader habit); the joiner replanned, the planner
+    re-asked the same sub-question, `validate_plan` dropped it as already asked. Open choice:
+    allow one retry of a sub-question that ended `insufficient_evidence`.
+  - A sub-answer `partial` with the joiner's coverage `full` ends `answered` (q2 once):
+    `final_status` trusts the joiner's coverage over a round-1 sub-status, so that a part found in
+    round 2 can complete it.
+  - Costs: one sub-question 6-7 calls, two 18-19; v1 9 and v2 11-12 on q7; Module 3's agent 11.
+  - The first `jupyter nbconvert --execute` of the notebook hung for 40 minutes at 5 s of CPU
+    (cause not found); a cell-by-cell run with `nbclient` and a per-cell timeout ran it in 5
+    minutes.
+
 ## Next session: start here
 
-Module 6 (Wrap-up): the pattern decision tree and the per-pattern checklist (PLAN.md). Then the
-course-wide pass: slides and timing for Modules 1-5.
+Module 4, open choices from the 2026-12-14 runs (ask the instructor): allow one retry of a
+sub-question that ended `insufficient_evidence` (q4's case); whether to push the planner harder
+on q7's dependency (another prompt rule, or accept the variance and teach it, as the notebook
+does now). Then Module 6 (Wrap-up): the pattern decision tree and the per-pattern checklist
+(PLAN.md), and the course-wide pass: slides and timing for Modules 1-5.
 
-Open for Module 5, when we come back to it: trace plan-and-execute v3 with a sequential
-`execute` whose state update carries its tool calls (ADR-0009, decision 3); skill distillation
-from the traces (`[S5.5]`); an optional GLiNER / spaCy extraction cell.
+Open for Module 5, when we come back to it: trace plan-and-execute v3 (each sub-agent is the
+Module 2 agent Module 5 already traces, plus Module 3's nodes; ADR-0009, decision 3, ADR-0010);
+skill distillation from the traces (`[S5.5]`); an optional GLiNER / spaCy extraction cell.
 
-Deferred to the course-wide pass: Modules 1-5 slides and timing (including the `[S4.5]` overview
-slide); the `gpt-oss:20b` run of every notebook. Still open: review ADR-0004 (proposed); settle
-D1d (13 MB).
+Deferred to the course-wide pass: Modules 1-5 slides and timing (including Module 4's comparison
+table and v3 diagram); the `gpt-oss:20b` run of every notebook. Still open: review ADR-0004
+(proposed); settle D1d (13 MB).
 
 ## Provisional decisions to confirm
 

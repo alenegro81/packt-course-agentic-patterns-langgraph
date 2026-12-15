@@ -520,6 +520,11 @@ async def replan_node(state: PlanExecute) -> dict:
 
 - **Adapt:** comments are partly in Italian; translate. Use it to point out two weaknesses: steps
   are free text, and nothing distils what has been learned.
+- **Since ADR-0010:** v1 keeps the tutorial's state, planner prompt and executor task, but its
+  replanner (the planner's prompt plus the steps done, rewriting the remaining plan, `Union`) is
+  replaced by a checker with its own prompt and a cursor advanced in Python. The tutorial is
+  named in one sentence of the notebook (langgraph commit `23961cf`,
+  `docs/docs/tutorials/plan-and-execute/plan-and-execute.ipynb`).
 
 ### [S4.2] v2: structured steps, a curated knowledge field, full-replan feedback
 
@@ -597,6 +602,9 @@ class AnalystBudget(BaseModel):
 
 - **Adapt:** the reference implementation for segment 4. Replace the Sharadar tools (paid data
   feed) with the course's SEC EDGAR company-facts tools (ADR-0001).
+- **Since ADR-0010:** only the idea of `validate_plan` is used (v3 validates a list of
+  sub-question strings and the planner's scope fields). The loop per sub-question, waves and the
+  budget are not built; the reserve is told in the notebook's §4.5.
 
 ### [S4.4] v3, hardened: knowledge extraction with verification, budget reserve
 
@@ -637,6 +645,7 @@ class LlmCallCounter:
 - **Adapt:** concepts and excerpts only; the code depends on the gateway, ledger and stamping
   layers. Strip `as_of`, blinding and the P1 vocabulary; keep "numbers must come from evidence" as
   a plain guardrail.
+- **Since ADR-0010:** prose only (§4.5): verified extraction and the reserve.
 
 ### [S4.5] At scale: a sub-question subgraph, Python-resolved plans, refinement
 
@@ -659,6 +668,10 @@ done -> synthesise -> final_reflection -> (retry_synthesis | rerun -> next_sub_q
 ```
 
 - **Adapt:** overview slide and the diagram only. Show the subgraph wiring as code (10 lines).
+- **Since ADR-0010:** v3 takes this module's main idea, a whole agent per sub-question (Module 3's,
+  compiled once, fanned out with `Send`); plans resolved in Python and template refinement are
+  prose in §4.5. The joiner that answers or replans follows LLMCompiler (langgraph commit
+  `23961cf`, `docs/docs/tutorials/llm-compiler/LLMCompiler.ipynb`: `JoinOutputs`).
 
 ---
 

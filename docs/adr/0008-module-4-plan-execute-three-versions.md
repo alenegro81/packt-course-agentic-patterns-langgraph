@@ -1,6 +1,6 @@
 # ADR 0008: Module 4: three plan-and-execute versions, one shared call budget, verified facts
 
-- **Status:** accepted
+- **Status:** superseded by ADR 0010 (decisions 1-4 and 6; decisions 5, 7 and 8 stay)
 - **Date:** 2026-11-27
 - **Module:** Module 4 (Plan-and-execute)
 

@@ -26,7 +26,8 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
 | D15 | **Module 2 design** (2026-11-19) | 2a hand-written loop as a two-node LangGraph graph (what `create_agent` builds), extended in 2b; 2b starts with `common.analysis.analyse` (out of scope before retrieval); the grader sees this round's results plus the knowledge (not the cumulative chunks); budgets 2a 8 rounds, 2b 4 rounds, 4 calls per round | this table |
 | D16 | **Module 3 design** (2026-11-25) | `answer → check → review` on the 2b graph; `ReviewVerdict` (5 actions, decision last) routed by pure `route_review`; guard recomputes ratios, changes, sums and differences of cited facts (domain-specific, accepted); shared answer-retry counter, 1 answer + 1 retrieval retry; 2b `answer` reused with `answer_feedback`; two-pass example on q2 risks | [ADR-0007](adr/0007-module-3-reviewer-guard-and-routing.md) |
 | D17 | **Module 4 design** (2026-11-27) | v1 tutorial as is; v2 flat `Act` decided by pure `next_after_replan` with step and replan budgets; v3 `analyse → plan → execute → extract → answer → check → review`: `validate_plan`, dependency waves, a plain-Python loop per sub-question (duplicated from 2a for teaching), one `CallCounter` per question with `downstream_reserve`, extraction with no call for figures and verified facts for passages, targeted retrieval retry; `Send` variant for the fan-out; q7 (dependent) added | [ADR-0008](adr/0008-module-4-plan-execute-three-versions.md) |
-| D4 | **Sync or async nodes** (confirmed 2026-11-27) | Synchronous throughout, the v3 fan-out included (threads, `ContextThreadPoolExecutor`); no `async` in the course | [ADR-0008](adr/0008-module-4-plan-execute-three-versions.md) |
+| D17' | **Module 4 reduced** (2026-12-14, supersedes D17 except q7) | v1: plan once, a checker (`answer` / `continue`) and a cursor advanced by Python (`next_after_check`); v2: `Act` with a `decision` field, `continue` advances the cursor, `open_moves` + `next_after_replan`; v3 `plan → sub_agent × N (Send) → join → plan \| END`: the planner decides scope (Module 1's rule in `scope_problem`) and writes sub-questions with no dependencies, Module 3's agent per sub-question (`build_reflecting` moved to `m3_reflection/graph.py`), a joiner that answers in the same call or replans with what is missing; 2 rounds, 4 sub-questions; no final checker in code | [ADR-0010](adr/0010-module-4-reduced-checker-cursor-subquestion-agents.md) |
+| D4 | **Sync or async nodes** (confirmed 2026-11-27) | Synchronous throughout, the v3 fan-out included (`Send` branches since ADR-0010); no `async` in the course | [ADR-0008](adr/0008-module-4-plan-execute-three-versions.md) |
 | D6 | **"ReAct, advanced with tool calls extended"** | Means the **strategy / execute / evaluate** split with growing knowledge (`[S2.5]`, `[S2.6]`, `[S2.7]`). Tool steps as structured output (`[S2.8]`) become an optional extension | this table |
 
 ### Adopted provisionally (recommendation applied in the skeleton, not yet confirmed)
@@ -158,7 +159,7 @@ ADR-0008).
 
 - [x] Propose states, schemas, `validate_plan`, waves, budget and reserve for review before
       writing code (approved 2026-11-27)
-- [x] `m4_plan_execute/v1_tutorial.py` `[S4.1]`
+- [x] `m4_plan_execute/v1_tutorial.py` `[S4.1]` (replaced by `v1_fixed_plan.py`, ADR-0010)
 - [x] `m4_plan_execute/v2_curated.py`: `PlanStep`, flat `Act`, knowledge, replan feedback,
       `next_after_replan` with step and replan budgets `[S4.2]`
 - [x] `m4_plan_execute/v3_split/`: planner, `validate_plan`, waves, per-sub-question loop,
@@ -174,6 +175,22 @@ ADR-0008).
 - [x] Notebook `module_04_plan_execute.ipynb` (2026-11-27): §4.0-§4.8, run end to end on Azure
       OpenAI `gpt-5.4-mini`; `[S4.5]` as source only (§4.7)
 - [ ] Overview slide for the scaled design `[S4.5]` (deferred to the course-wide pass)
+
+Reduced 2026-12-14 (D17', ADR-0010): the module was the longest to present.
+
+- [x] Discussed with the instructor and designs reviewed: v1 checker and cursor, v2 decision
+      field and cursor, v3 sub-question agents and a joiner
+- [x] `v1_fixed_plan.py` (`Check`, `next_after_check`), `v2_curated.py` (`Act.decision`,
+      `open_moves`, `next_after_replan`), `v3_subquestions.py` (`LlmPlan`, `scope_problem`,
+      `validate_plan`, `fan_out`, `sub_agent`, `JoinDecision`, `next_after_join`,
+      `final_status`); `v3_split/` removed
+- [x] `m3_reflection/graph.py` (`build_reflecting`, `PARSE_RETRY`), used by the Module 3 and 4
+      notebooks; `common.answers.out_of_scope_answer`
+- [x] Unit tests rewritten (49 in Module 4, one for `build_reflecting`)
+- [x] Notebook rewritten: §4.0-§4.6, 43 cells (was §4.0-§4.8, 67 cells), run end to end on
+      Azure OpenAI `gpt-5.4-mini` (2026-12-14)
+- [ ] Open: one retry for a sub-question that ended `insufficient_evidence`? (STATUS)
+- [ ] Slides: the comparison table and v3's diagram (deferred to the course-wide pass)
 
 ## Module 5 — Memory 🚧
 

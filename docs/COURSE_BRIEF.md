@@ -100,10 +100,12 @@ history. Same tools, same questions: fewer rounds and better answers.
 Reflection works when it is a second opinion, not a second attempt at the same prompt. We'll
 implement a generator and an independent reviewer that returns a typed verdict (accept, partial,
 retry the research, retry the answer, give up), with Python routing the verdict and enforcing retry
-budgets. Then we'll put two plan-and-execute designs side by side: the classic plan, execute and
-replan loop, and a split-call design where a single plan is validated in code, sub-questions run
-as parallel ReAct loops, and part of the budget is reserved so the answer and its review always get
-their turn. We'll compare both on a multi-year question, in coverage and in cost.
+budgets. Then we'll build plan-and-execute three ways: a fixed plan with a progress check after
+each step; a replanner that curates what has been learned and can send the planner back with
+feedback; and a planner that splits the question into sub-questions, each answered in parallel by
+the reviewed agent we have already built, with a final step that either answers or asks the
+planner for what is still missing. We'll compare them on a question whose second part depends on
+the first, in coverage and in cost.
 
 **Module 4 — Agentic memory, and choosing the right pattern (~30 min)**
 Memory is several things, not one. We'll keep working memory in the graph state, add thread
@@ -129,9 +131,9 @@ memory), each first in textbook form and then in the version that held up in pro
   instead of an ever-growing message history.
 - Implement reflection as two independent model calls (a generator and a reviewer with its own
   prompt and a typed verdict), with Python routing the result and enforcing retry budgets.
-- Implement plan-and-execute in two styles: the classic plan → step → replan loop, and a
-  split-call variant where the plan is validated in code and sub-questions run as parallel ReAct
-  loops.
+- Implement plan-and-execute in three styles: a fixed plan with a progress check, a replanner
+  that curates knowledge and can trigger a new plan, and sub-questions answered by parallel agents,
+  joined by a step that answers or replans.
 - Give an agent memory at several levels: working memory in the graph state, thread memory with
   checkpoints and human-in-the-loop interrupts, a trace of every decision in Neo4j, and entities
   extracted from the conversation, using Neo4j's agent memory library.

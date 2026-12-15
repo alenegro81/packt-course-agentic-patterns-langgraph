@@ -41,13 +41,18 @@ def insufficient_message(tickers: Sequence[str], fiscal_years: Sequence[int]) ->
     )
 
 
+def out_of_scope_answer(companies: Sequence[str]) -> str:
+    """The refusal, naming the companies among `companies` the course does not cover."""
+    others = [n for n in companies if match_company(n) is None]
+    reason = f" ({', '.join(others)} is not covered)" if others else ""
+    return f"I can only answer questions about {COVERED}, from their SEC filings{reason}."
+
+
 def decline(state: Mapping[str, Any]) -> dict:
     """Node: no model call. Reads the analysis (`common.analysis`) to name the companies the
     course does not cover. An honest refusal is a valid result, not an error."""
     analysis = state.get("analysis")
-    others = [n for n in (analysis.companies if analysis else []) if match_company(n) is None]
-    reason = f" ({', '.join(others)} is not covered)" if others else ""
     return {
         "status": "out_of_scope",
-        "answer": f"I can only answer questions about {COVERED}, from their SEC filings{reason}.",
+        "answer": out_of_scope_answer(analysis.companies if analysis else []),
     }
