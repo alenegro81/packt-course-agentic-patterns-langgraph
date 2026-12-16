@@ -189,7 +189,8 @@ Reduced 2026-12-14 (D17', ADR-0010): the module was the longest to present.
 - [x] Unit tests rewritten (49 in Module 4, one for `build_reflecting`)
 - [x] Notebook rewritten: §4.0-§4.6, 43 cells (was §4.0-§4.8, 67 cells), run end to end on
       Azure OpenAI `gpt-5.4-mini` (2026-12-14)
-- [ ] Open: one retry for a sub-question that ended `insufficient_evidence`? (STATUS)
+- [x] One retry for a sub-question that ended `insufficient_evidence` (`retryable`,
+      2026-12-15; ADR-0010 amended)
 - [ ] Slides: the comparison table and v3's diagram (deferred to the course-wide pass)
 
 ## Module 5 — Memory 🚧

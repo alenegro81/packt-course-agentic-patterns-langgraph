@@ -1,6 +1,6 @@
 # Status
 
-**Last updated:** 2026-12-14 · **Current module:** Module 4 reduced (ADR-0010); Modules 1-5 done; slides and timing deferred to the course-wide pass
+**Last updated:** 2026-12-15 · **Current module:** Module 4 reduced (ADR-0010); Modules 1-5 done; slides and timing deferred to the course-wide pass
 
 ## Done
 
@@ -234,12 +234,22 @@
     (cause not found); a cell-by-cell run with `nbclient` and a per-cell timeout ran it in 5
     minutes.
 
+- 2026-12-15: **v3 retries a sub-question that found nothing, once** (instructor's decision,
+  ADR-0010 amended). `retryable` (pure) lists the sub-questions asked once that ended
+  `insufficient_evidence`; `validate_plan(..., retry=)` keeps such a repeat (note "retry of a
+  sub-question that found nothing") and still drops any other; the planner's round-2 message says
+  it may ask one once more. 3 unit tests (340 in all). Live: q4 answered in one round once; in
+  another run the Home Depot sub-question failed twice (round 2 reworded it, so the planner, not
+  the rule, made the retry) and ended `partial` in 25 calls; q6 still one round, 6 calls; q7
+  answered. Notebook §4.3 shows the retry case of `validate_plan`, §4.4's q4 note updated (the
+  changed cells run; the notebook was not re-run in full).
+
 ## Next session: start here
 
-Module 4, open choices from the 2026-12-14 runs (ask the instructor): allow one retry of a
-sub-question that ended `insufficient_evidence` (q4's case); whether to push the planner harder
-on q7's dependency (another prompt rule, or accept the variance and teach it, as the notebook
-does now). Then Module 6 (Wrap-up): the pattern decision tree and the per-pattern checklist
+Module 4, open choice from the 2026-12-14 runs (ask the instructor): whether to push the planner
+harder on q7's dependency (another prompt rule, or accept the variance and teach it, as the
+notebook does now). The Home Depot capex sub-question can fail Module 3's check twice in a row
+(a tool call cited in square brackets: the 2b grader habit Module 3 teaches, kept on purpose). Then Module 6 (Wrap-up): the pattern decision tree and the per-pattern checklist
 (PLAN.md), and the course-wide pass: slides and timing for Modules 1-5.
 
 Open for Module 5, when we come back to it: trace plan-and-execute v3 (each sub-agent is the

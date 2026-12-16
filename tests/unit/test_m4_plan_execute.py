@@ -256,6 +256,27 @@ def test_build_plan_message():
     assert "- the FY2023 10-K's reasons" in later and "- s1 [partial]: s1?" in later
 
 
+def test_retryable_allows_one_more_try_of_what_found_nothing():
+    answers = [sub_answer("s1", "insufficient_evidence"), sub_answer("s2", "answered"),
+               sub_answer("s3", "out_of_scope"), sub_answer("s4", "partial"),
+               {**sub_answer("s5", "insufficient_evidence"), "question": "again?"},
+               {**sub_answer("s6", "insufficient_evidence", round=2), "question": "Again?"}]
+    assert v3.retryable(answers) == ["s1?"]  # "again?" was already retried once
+
+
+def test_validate_plan_retries_a_sub_question_that_found_nothing_once():
+    raw = llm_plan("HD capex FY2024", "hd capex fy2024", "WMT capex FY2024")
+    checked = v3.validate_plan(raw, "Q?", asked=["HD capex FY2024", "WMT capex FY2024"],
+                               round=2, retry=["HD capex FY2024"])
+    assert [s["question"] for s in checked.sub_questions] == ["HD capex FY2024"]
+    assert [s["id"] for s in checked.sub_questions] == ["s3"]
+    assert checked.notes == [
+        "retry of a sub-question that found nothing: 'HD capex FY2024'",
+        "dropped a sub-question already asked: 'hd capex fy2024'",
+        "dropped a sub-question already asked: 'WMT capex FY2024'",
+    ]
+
+
 def test_plan_node():
     ok = v3.plan({"question": "Q?"}, llm=FakeLLM(llm_plan("a", "b")), system_prompt="sys")
     assert ok["next"] == "sub_agent" and ok["round"] == 1
@@ -272,6 +293,12 @@ def test_plan_node():
     empty = v3.plan(state, llm=FakeLLM(llm_plan("s1?")), system_prompt="sys")
     assert empty["next"] == "end" and empty["status"] == "partial" and empty["round"] == 2
     assert empty["answer"].startswith("Stopped: nothing new to ask.")
+
+    found_nothing = {**state, "sub_answers": [sub_answer(status="insufficient_evidence")]}
+    retry = v3.plan(found_nothing, llm=FakeLLM(llm_plan("s1?")), system_prompt="sys")
+    assert retry["next"] == "sub_agent"
+    assert retry["planned"] == [{"id": "s2", "round": 2, "question": "s1?"}]
+    assert retry["plan_notes"] == ["round 2: retry of a sub-question that found nothing: 's1?'"]
 
 
 def test_fan_out():
@@ -407,7 +434,7 @@ def test_v3_graph_fans_out_and_replans_once():
     assert out["join_log"] == ["round 1: replan -> plan: replan: 1 item(s) missing",
                                "round 2: answer -> end: answered"]
     # the second planner call saw what round 1 found and asked
-    assert "Already asked (do not ask again)" in llm.prompts[2][1].content
+    assert "Already asked:\n- s1 [answered]" in llm.prompts[2][1].content
     assert "- the FY2023 10-K's reasons" in llm.prompts[2][1].content
 
 

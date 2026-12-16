@@ -164,7 +164,8 @@ def build_planner_prompt(max_sub_questions: int = MAX_SUB_QUESTIONS) -> str:
 
 def build_plan_message(state: Mapping[str, Any]) -> str:
     """Round 1: the question. A later round: also the knowledge, what is missing, and every
-    sub-question already asked with its status (they are not asked again)."""
+    sub-question already asked with its status (not asked again, except one retry of a
+    sub-question that found nothing)."""
     message = f"Question: {state['question']}"
     if not state.get("sub_answers"):
         return message
@@ -172,8 +173,10 @@ def build_plan_message(state: Mapping[str, Any]) -> str:
     missing = "\n".join(f"- {m}" for m in state.get("missing") or []) or "(not listed)"
     return (f"{message}\n\nRound {state.get('round', 0) + 1}. What the research agents found so "
             f"far:\n{state.get('knowledge') or '(nothing)'}\n\nStill missing:\n{missing}\n\n"
-            f"Already asked (do not ask again):\n{asked}\n\nWrite sub-questions only for what is "
-            "still missing, using what was found (for example, the year to read).")
+            f"Already asked:\n{asked}\n\nWrite sub-questions only for what is still missing, "
+            "using what was found (for example, the year to read). Do not ask again what was "
+            "answered; a sub-question that ended insufficient_evidence may be asked once more, "
+            "more precisely if you can.")
 
 
 @dataclass
@@ -194,25 +197,44 @@ def scope_problem(raw: LlmPlan) -> str:
     return ""
 
 
+def retryable(sub_answers: Sequence[SubAnswer]) -> list[str]:
+    """Pure. The sub-questions that may be asked once more: asked exactly once, and that once
+    ended `insufficient_evidence` (the agent found nothing, or its answer failed the check). An
+    answered, partial or declined sub-question is never asked again, nor one already retried."""
+    asked: dict[str, list[str]] = {}
+    for a in sub_answers:
+        asked.setdefault(a["question"].strip().casefold(), []).append(a["status"])
+    return [q for q, statuses in asked.items() if statuses == ["insufficient_evidence"]]
+
+
 def validate_plan(raw: LlmPlan | None, question: str, *, asked: Sequence[str], round: int,
+                  retry: Sequence[str] = (),
                   max_sub_questions: int = MAX_SUB_QUESTIONS) -> PlanCheck:
     """Pure. The model proposes, Python decides. Round 1: decline an out-of-scope question
     (`scope_problem`). Every round: drop empty sub-questions and those already asked (this round
-    or an earlier one), keep at most `max_sub_questions`, and number them on from `asked`. An
-    empty round-1 plan becomes one sub-question, the whole question (its agent's analysis
-    decides); an empty later plan stays empty: there is nothing new to ask."""
+    or an earlier one) unless `retry` allows one more try (`retryable`), keep at most
+    `max_sub_questions`, and number them on from `asked`. An empty round-1 plan becomes one
+    sub-question, the whole question (its agent's analysis decides); an empty later plan stays
+    empty: there is nothing new to ask."""
     if round == 1 and raw is not None and (why := scope_problem(raw)):
         return PlanCheck([], [f"out of scope: {why}"], declined=why)
     notes, kept = [], []
     seen = {q.strip().casefold() for q in asked}
+    retries = {q.strip().casefold() for q in retry}
     for text in (raw.sub_questions if raw else []):
         text = text.strip()
+        key = text.casefold()
         if not text:
             notes.append("dropped an empty sub-question")
-        elif text.casefold() in seen:
+        elif key in retries:
+            notes.append(f"retry of a sub-question that found nothing: {text!r}")
+            retries.discard(key)
+            seen.add(key)
+            kept.append(text)
+        elif key in seen:
             notes.append(f"dropped a sub-question already asked: {text!r}")
         else:
-            seen.add(text.casefold())
+            seen.add(key)
             kept.append(text)
     if len(kept) > max_sub_questions:
         notes.append(f"kept {max_sub_questions} of {len(kept)} sub-questions")
@@ -244,7 +266,8 @@ def plan(state: Mapping[str, Any], *, llm, system_prompt: str,
         [SystemMessage(system_prompt), HumanMessage(build_plan_message(state))]
     )
     checked = validate_plan(raw, state["question"], asked=[a["question"] for a in sub_answers],
-                            round=round_, max_sub_questions=max_sub_questions)
+                            round=round_, retry=retryable(sub_answers),
+                            max_sub_questions=max_sub_questions)
     update = {"round": round_, "planned": checked.sub_questions,
               "plan_notes": [f"round {round_}: {n}" for n in checked.notes]}
     if checked.declined:

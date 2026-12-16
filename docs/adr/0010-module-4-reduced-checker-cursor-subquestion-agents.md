@@ -50,7 +50,10 @@ review the instructor raised three problems:
      The model's own "cannot be answered" is not trusted alone: it would decline q6 (years
      outside the data) as out of scope, where the honest status is `insufficient_evidence`.
    - **`validate_plan` (pure):** drops empty sub-questions and those already asked (this round or
-     earlier, case-insensitive), keeps at most 4, numbers them `s1, s2, ...` across rounds. An
+     earlier, case-insensitive), keeps at most 4, numbers them `s1, s2, ...` across rounds. One
+     exception (amended 2026-12-15, instructor's decision): a sub-question asked once that ended
+     `insufficient_evidence` (`retryable`) may be asked once more; the planner's message says so.
+     The joiner's prompt keeps data outside the dataset's years from being asked again (q6). An
      empty round-1 plan becomes the whole question; an empty later plan ends the run `partial`
      with the knowledge.
    - **No `depends_on`, no waves:** the planner asks only what can be asked now; a dependent part
