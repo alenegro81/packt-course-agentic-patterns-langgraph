@@ -201,7 +201,11 @@ entity memory; skill distillation (procedural memory) is out for now.
 - [x] Plan and design reviewed; decisions in [ADR-0009](adr/0009-module-5-memory-library-traces-and-entities.md)
 - [x] Working memory: recap only (reducers, knowledge, attempt log from Modules 2-4) `[S5.1]`
 - [x] Thread memory: `InMemorySaver`, `interrupt()` and `Command(resume=...)`; clarification turn,
-      one-node vs two-node version `[S5.2]`
+      one-node vs two-node version `[S5.2]` (replaced 2026-12-18, below)
+- [x] Rework (2026-12-18, ADR-0009 amended): three ideas. State shown on Module 2's agent streamed
+      on q4 `[S5.1]`; thread memory as a conversation (`conversation.py`: `rewrite` → `research`,
+      checkpointer, fresh agent state per turn) `[S5.2]`; clarification code deleted; trace on q4;
+      reuse described (5.7); exercise: trace a two-turn conversation
 - [x] `MemoryPort` over `neo4j-agent-memory==0.8.0` (sync, background loop, `MEMORY_API_KEY`
       guard); LLM and embedding providers over `get_llm()` and fastembed `[S5.4]`
 - [x] Decision trace of the Module 2 extended ReAct: `run_traced` over the update stream,

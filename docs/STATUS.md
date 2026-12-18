@@ -1,6 +1,6 @@
 # Status
 
-**Last updated:** 2026-12-15 · **Current module:** Module 4 reduced (ADR-0010); Modules 1-5 done; slides and timing deferred to the course-wide pass
+**Last updated:** 2026-12-18 · **Current module:** Module 5 reworked (ADR-0009 amended); Modules 1-5 done; slides and timing deferred to the course-wide pass
 
 ## Done
 
@@ -243,6 +243,30 @@
   the rule, made the retry) and ended `partial` in 25 calls; q6 still one round, 6 calls; q7
   answered. Notebook §4.3 shows the retry case of `validate_plan`, §4.4's q4 note updated (the
   changed cells run; the notebook was not re-run in full).
+
+- 2026-12-18: **Module 5 reworked into three ideas** (instructor's decision, ADR-0009 amended):
+  the clarification turn did not work as the way into thread memory.
+  - **State** (5.1): no new example; Module 2's extended agent streamed on q4
+    (`["updates", "values"]`), one row per node (keys written, attempt log, evidence, knowledge
+    length, `next`); `analyse` called by hand.
+  - **Checkpointer** (5.2): new `m5_memory/conversation.py`, `ConversationState {messages,
+    question, status}`, `rewrite` (a follow-up made to stand alone from the last 6 messages; no
+    call on a thread's first message) → `research(state, *, run)` (the agent, fresh state each
+    turn). Checked first: an agent invoked inside a node of a checkpointed graph is checkpointed
+    per invocation under its own namespace, so `thread_checkpointer()` (now in `conversation.py`)
+    still registers the course types. Demo: Walmart then "And Home Depot's?" on one thread; the
+    snapshot history; a vague question declined, then resolved by the next turn ("Walmart").
+  - **Agentic memory** (5.3-5.7): port, trace (now on q4, "the update stream written down"),
+    four audit queries, entities; 5.7 reuse described, not built; exercise 5.8 traces a two-turn
+    conversation (`run_traced` as the `research` node's `run`).
+  - Deleted: `thread.py` (clarification nodes), `run_traced(resume=)`, `interrupt_text`, the
+    `awaiting_user` outcome, and their tests. 336 unit tests pass; ruff clean.
+  - Notebook 62 cells (§5.0-§5.9), run end to end on Azure OpenAI `gpt-5.4-mini` (about 2.5
+    minutes), no errors; saved without outputs. q4 answered in 6 calls; follow-up turns 7 calls
+    (1 rewrite + 6); the declined turn 1 call. The batch: q7 `partial` once (variance). The trace
+    stores the rewritten question as the user's message: the notebook says so after the exercise.
+  - Found: the course database still held 7 traces from an earlier session (companies already
+    adopted); the clean-up cell removed them (244 nodes).
 
 ## Next session: start here
 

@@ -17,8 +17,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from langgraph.types import Command
-
 from agentic_patterns.common.metering import CallMeter
 from agentic_patterns.common.retrieval import ReportedFact, RetrievedChunk
 from agentic_patterns.common.tools import Evidence
@@ -158,13 +156,10 @@ def describe(
     return StepRecord(**step, action=node, observation=", ".join(sorted(update)))
 
 
-def outcome_of_run(
-    state: Mapping[str, Any], metrics: Mapping[str, float], *, interrupted: bool = False
-) -> RunOutcome:
+def outcome_of_run(state: Mapping[str, Any], metrics: Mapping[str, float]) -> RunOutcome:
     """The trace's outcome: success only when answered; otherwise the honest status is the
-    error kind (`partial`, `insufficient_evidence`, `out_of_scope`, or `awaiting_user` when the
-    run stopped at an interrupt)."""
-    status = "awaiting_user" if interrupted else state.get("status") or "unknown"
+    error kind (`partial`, `insufficient_evidence`, `out_of_scope`)."""
+    status = state.get("status") or "unknown"
     return RunOutcome(
         success=status == "answered",
         summary=(state.get("answer") or status)[:500],
@@ -175,11 +170,6 @@ def outcome_of_run(
     )
 
 
-def interrupt_text(value: Any) -> str:
-    """What an `interrupt()` asked the user: its `question` when it passed a dict."""
-    return str(value.get("question", value) if isinstance(value, Mapping) else value)
-
-
 def run_traced(
     app,
     question: str,
@@ -187,48 +177,36 @@ def run_traced(
     *,
     session_id: str,
     config: Mapping[str, Any] | None = None,
-    resume: Any = None,
     messages: bool = True,
 ) -> TracedRun:
-    """Run `app` on `question`, writing one trace step per node update; with `resume`, continue
-    an interrupted run of the same session instead (a new trace). The session id is the
-    checkpointer's `thread_id`, so the graph's thread, the conversation and the traces share one
-    key. With `messages`, what the user said and what the agent answered or asked back are stored
-    as conversation messages (the library extracts entities from them), and the trace is linked
-    to the message that started it."""
+    """Run `app` on `question`, writing one trace step per node update. With `messages`, the
+    question and the answer are stored as messages of the conversation `session_id` (the library
+    extracts entities from them), and the trace is linked to the message that started it."""
     meter = CallMeter()
     config = dict(config or {})
     config["callbacks"] = [*config.get("callbacks", []), meter]
-    config["configurable"] = {"thread_id": session_id, **config.get("configurable", {})}
-    said = question if resume is None else str(resume)
-    inputs = {"question": question} if resume is None else Command(resume=resume)
     trace_id = port.start_trace(session_id=session_id, task=question)
     known: dict[str, Evidence] = {}
     state: dict[str, Any] = {}
-    asked_back = None
     last = time.perf_counter()
-    for mode, chunk in app.stream(inputs, config, stream_mode=["updates", "values"]):
+    for mode, chunk in app.stream({"question": question}, config, stream_mode=["updates", "values"]):
         if mode == "values":
             state = chunk
             continue
         for node, update in chunk.items():
             elapsed = int((time.perf_counter() - last) * 1000)  # the node's run, not our write
-            if node == "__interrupt__":
-                asked_back = interrupt_text(update[0].value)
-                continue
             update = update or {}
             known |= {item.ref: item for item in update.get("evidence") or []}
             port.add_step(trace_id, describe(node, update, known=known, duration_ms=elapsed))
             last = time.perf_counter()
-    outcome = outcome_of_run(state, meter.summary(), interrupted=asked_back is not None)
+    outcome = outcome_of_run(state, meter.summary())
     port.complete_trace(trace_id, outcome)
     if messages:
         tickers: Sequence[str] = state.get("tickers") or []
-        started = port.add_message(session_id=session_id, role="user", content=said,
+        started = port.add_message(session_id=session_id, role="user", content=question,
                                    mentions=tickers)
         port.link_trace_to_message(trace_id, started)
-        reply = asked_back if asked_back is not None else state.get("answer")
-        if reply:
-            port.add_message(session_id=session_id, role="assistant", content=reply,
+        if state.get("answer"):
+            port.add_message(session_id=session_id, role="assistant", content=state["answer"],
                              mentions=tickers)
     return TracedRun(trace_id=trace_id, state=state, outcome=outcome, meter=meter)

@@ -8,7 +8,7 @@ Packt course (live workshop, 3 hours): **Agentic Pattern Implementation with Lan
 patterns, each shown in textbook form and then in the version that held up in production: fixed
 workflow, ReAct (classic, then extended into strategy / execute / evaluate nodes), reflection
 (generator and reviewer as two calls, routing in Python), plan-and-execute (a fixed plan with a checker, a
-curating replanner, sub-question agents with a joiner; ADR-0010), and agentic memory (working, thread, a decision trace and extracted entities with Neo4j Agent Memory; ADR-0009). One domain
+curating replanner, sub-question agents with a joiner; ADR-0010), and agentic memory (the state, a thread for a conversation of several turns, a decision trace and extracted entities with Neo4j Agent Memory; ADR-0009). One domain
 throughout: financial research questions over SEC EDGAR data.
 
 ## Read first, every session

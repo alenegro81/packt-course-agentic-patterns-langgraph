@@ -687,6 +687,10 @@ done -> synthesise -> final_reflection -> (retry_synthesis | rerun -> next_sub_q
   (growing knowledge or curated `knowledge`), and an addressable store of evidence with short
   handles (`[e12]`) that answers must cite.
 - **Adapt:** one slide comparing them; the ledger is a small class worth writing live.
+- **As built (2026-12-18):** no new example. Module 2's extended agent is streamed on q4
+  (`stream_mode=["updates", "values"]`), one row per node: the keys it wrote, the attempt log and
+  evidence growing (reducers), the knowledge rewritten; `analyse` called by hand. The ledger is
+  dropped (ADR-0009, decision 11).
 
 ### [S5.2] Thread memory and human-in-the-loop: checkpointer + `interrupt()`
 
@@ -706,6 +710,10 @@ done -> synthesise -> final_reflection -> (retry_synthesis | rerun -> next_sub_q
 
 - **Adapt:** rebuild with `InMemorySaver` and a `thread_id`; resume with `Command(resume=...)`.
   Show the one-node version first and count the duplicate LLM calls.
+- **Superseded (2026-12-18, ADR-0009 amended):** the clarification turn is gone from Module 5.
+  The thread is taught as a conversation of several turns instead: `m5_memory/conversation.py`
+  (`rewrite` → `research`, the agent run fresh per turn, the thread keeps `messages`); new code,
+  no source. `interrupt()` is one sentence in the notebook; the MIR lesson above is not shown.
 
 ### [S5.3] Episodic memory: the ContextGraph trace in Neo4j
 

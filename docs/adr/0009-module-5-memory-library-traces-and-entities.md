@@ -70,6 +70,40 @@ What the library offers (read from the 0.8.0 source; MIR wrapped 0.5):
 12. **Writes:** the library's synchronous writes (workshop scale); buffered writes on a slide.
 13. **Pin `neo4j-agent-memory==0.8.0`.**
 
+## Amendment (2026-12-18): three ideas; the thread as a conversation, no clarification turn
+
+The instructor found the module's structure did not work: the clarification turn (pause for the
+user in the middle of a run) made no sense as the way into thread memory. Module 5 now presents
+three ideas: **the state** (the running memory of one run, passed from node to node), **the
+checkpointer** (a conversation of several turns), and **agentic memory** (a trace of the agent's
+decisions and knowledge extracted from the conversation, with their reuse described but not
+built). This replaces decisions 10 and 11:
+
+- **10'. Thread memory is a conversation.** `m5_memory/conversation.py`:
+  `ConversationState {messages (add_messages), question, status}`, `START → rewrite → research →
+  END`, compiled with `thread_checkpointer()`. `rewrite` makes a follow-up stand alone from the
+  last `HISTORY_MESSAGES` messages (no model call on the first message of a thread, `is_follow_up`);
+  `research(state, *, run)` runs the agent through an injected `run(question) -> final state` and
+  appends its answer. The agent runs with a fresh state every turn: the thread keeps the
+  conversation, not the research (its reducers would pile up evidence across questions). The
+  agent, invoked inside a node, is checkpointed per invocation under its own namespace, so its
+  types stay registered in `thread_checkpointer()`. A rewrite node, not the conversation passed
+  into `analyse`, so Modules 1-4 do not change (one more call per follow-up). The clarification
+  code (`analyse_or_clarify`, `clarify`, `await_user`, `clarify_and_wait`), `thread.py`,
+  `run_traced(resume=)`, `interrupt_text` and the `awaiting_user` outcome are deleted;
+  `interrupt()` is one sentence in the notebook. A question with no company is declined by Module
+  2's `decline` and resolved by the user's next turn.
+- **11'. The state is shown, not recapped:** Module 2's agent streamed on q4, one row per node
+  (keys written, attempt log, evidence, knowledge length, `next`), and a node called by hand. The
+  trace (5.4) is introduced as that same update stream written down, on the same question.
+- **Tracing a conversation:** `run_traced` (no `thread_id` of its own now) can be the `run` of the
+  conversation's `research` node; each turn is a trace in the conversation's session, recording
+  the rewritten question. That is the module's exercise.
+- **Reuse** (playbooks from similar traces, entities as context, audit queries for tuning) is a
+  markdown section before the exercise, closing with [S5.6]. The notebook keeps four audit
+  queries (`TRACES`, `WHY_STOPPED`, `RETRIEVED_NOT_CITED`, `CITED_SOURCES`); the others stay in
+  `queries.py`.
+
 ## Alternatives considered
 
 - Library as a side comparison, extraction off (the original plan): keeps control, but does not

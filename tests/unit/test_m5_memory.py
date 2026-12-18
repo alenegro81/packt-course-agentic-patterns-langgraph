@@ -1,5 +1,5 @@
 """Module 5: the decision trace (records, `describe`, `outcome_of_run`, `run_traced`), the
-clarification turn (thread memory) and the provider adapters. No Neo4j: `run_traced` writes to a
+conversation (thread memory) and the provider adapters. No Neo4j: `run_traced` writes to a
 fake port."""
 
 import asyncio
@@ -10,26 +10,22 @@ from functools import partial
 from types import SimpleNamespace
 from typing import Annotated, Any, TypedDict
 
-import pytest
-from langgraph.checkpoint.memory import InMemorySaver
+from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import Command
 
 from agentic_patterns.common.analysis import QueryAnalysis
 from agentic_patterns.m2_react.extended.nodes import execute
 from agentic_patterns.m2_react.extended.state import CallRecord
-from agentic_patterns.m5_memory import thread
+from agentic_patterns.m5_memory.conversation import (
+    ConversationState,
+    history_text,
+    is_follow_up,
+    research,
+    rewrite,
+    thread_checkpointer,
+)
 from agentic_patterns.m5_memory.port import MemoryPort
 from agentic_patterns.m5_memory.providers import to_langchain
-from agentic_patterns.m5_memory.thread import (
-    ThreadState,
-    analyse_or_clarify,
-    await_user,
-    clarify,
-    clarify_and_wait,
-    needs_clarification,
-    with_reply,
-)
 from agentic_patterns.m5_memory.trace import (
     RunOutcome,
     StepRecord,
@@ -144,10 +140,6 @@ def test_outcome_carries_the_honest_status_as_error_kind():
     assert declined.summary == "out_of_scope"
 
 
-def test_outcome_of_an_interrupted_run_is_awaiting_user():
-    assert outcome_of_run({}, {}, interrupted=True).error_kind == "awaiting_user"
-
-
 # --- run_traced -------------------------------------------------------------
 
 
@@ -233,83 +225,111 @@ def test_to_langchain_maps_roles():
     assert to_langchain(messages) == [("system", "SYSTEM"), ("user", "USER"), ("user", "TOOL")]
 
 
-# --- thread memory ----------------------------------------------------------
+# --- thread memory: a conversation ------------------------------------------
 
 
-def _no_company(in_report=True, companies=()):
-    return QueryAnalysis(reasoning="r", companies=list(companies), fiscal_years=[2025],
-                         metrics=["net income"], search_query="net income",
-                         in_annual_report=in_report)
+def test_is_follow_up_only_with_earlier_turns():
+    assert not is_follow_up([HumanMessage("Walmart net income?")])
+    assert is_follow_up([HumanMessage("Walmart net income?"), AIMessage("$19.4B"),
+                         HumanMessage("And Home Depot's?")])
 
 
-@pytest.mark.parametrize(
-    ("analysis", "turns", "ask"),
-    [
-        (_no_company(), 0, True),
-        (_no_company(), 2, False),  # turn budget spent
-        (_no_company(in_report=False), 0, False),  # not about annual reports: decline
-        (_no_company(companies=["Apple"]), 0, False),  # an uncovered company: decline
-        (None, 0, False),
-    ],
-)
-def test_needs_clarification(analysis, turns, ask):
-    assert needs_clarification(analysis, turns, max_turns=2) is ask
+def test_history_text_keeps_the_recent_turns_before_the_last_message():
+    messages = [HumanMessage(f"q{i}") if i % 2 == 0 else AIMessage(f"a{i}") for i in range(9)]
+    assert history_text(messages, last=3) == "Assistant: a5\nUser: q6\nAssistant: a7"
+    assert history_text(messages[:1]) == ""
 
 
-def test_analyse_or_clarify_routes_to_clarify_when_no_company_is_named():
-    out = analyse_or_clarify({"question": "Net income in fiscal 2025?"},
-                             llm=FakeLLM(_no_company()))
-    assert out["next"] == "clarify"
-    out = analyse_or_clarify({"question": "q", "turns": 2}, llm=FakeLLM(_no_company()))
-    assert out["next"] == "decline"
+def test_rewrite_makes_no_call_on_the_first_message():
+    llm = FakeLLM()
+    assert rewrite({"messages": [HumanMessage(" Walmart net income? ")]}, llm=llm) == {
+        "question": "Walmart net income?"}
+    assert llm.prompts == []
 
 
-def test_with_reply_appends_the_clarification_and_counts_the_turn():
-    assert with_reply({"question": "Net income?", "turns": 1}, "Walmart") == {
-        "question": "Net income?\nClarification: Walmart", "turns": 2}
+def test_rewrite_reads_the_conversation_for_a_follow_up():
+    llm = FakeLLM(ai(" What was Home Depot's net income in fiscal 2025? "))
+    messages = [HumanMessage("What was Walmart's net income in fiscal 2025?"),
+                AIMessage("$19.4 billion"), HumanMessage("And Home Depot's?")]
+    out = rewrite({"messages": messages}, llm=llm)
+    assert out == {"question": "What was Home Depot's net income in fiscal 2025?"}
+    prompt = llm.prompts[0][1].content
+    assert "User: What was Walmart's net income" in prompt and "Assistant: $19.4 billion" in prompt
+    assert prompt.endswith("Last message: And Home Depot's?")
 
 
-def _clarifying_app(one_node: bool, llm):
-    builder = StateGraph(ThreadState)
-    builder.add_node("start", lambda state: {"turns": 0})
-    if one_node:
-        builder.add_node("clarify", partial(clarify_and_wait, llm=llm))
-        builder.add_edge("clarify", END)
-    else:
-        builder.add_node("clarify", partial(clarify, llm=llm))
-        builder.add_node("await_user", await_user)
-        builder.add_edge("clarify", "await_user")
-        builder.add_edge("await_user", END)
-    builder.add_edge(START, "start")
-    builder.add_edge("start", "clarify")
-    return builder.compile(checkpointer=InMemorySaver())
+def test_research_adds_the_answer_to_the_conversation():
+    out = research({"question": "q"}, run=lambda q: {"answer": f"answer to {q}",
+                                                       "status": "answered"})
+    assert out["status"] == "answered"
+    assert [m.content for m in out["messages"]] == ["answer to q"]
 
 
-@pytest.mark.parametrize(("one_node", "model_calls"), [(True, 2), (False, 1)])
-def test_the_model_call_above_an_interrupt_runs_again_on_resume(one_node, model_calls):
-    llm = FakeLLM(ai("Which company?"), ai("Which company do you mean?"))
-    app = _clarifying_app(one_node, llm)
-    config = {"configurable": {"thread_id": "t"}}
-    paused = app.invoke({"question": "Net income?"}, config)
-    assert paused["__interrupt__"][0].value == {"question": "Which company?"}
-    done = app.invoke(Command(resume="Walmart"), config)
-    assert len(llm.prompts) == model_calls
-    assert done["question"] == "Net income?\nClarification: Walmart" and done["turns"] == 1
+class PileState(TypedDict, total=False):
+    question: str
+    seen: Annotated[list, operator.add]
+    answer: str
+    status: str
 
 
-def test_run_traced_records_an_interrupt_and_traces_the_resumed_run_separately():
-    app = _clarifying_app(False, FakeLLM(ai("Which company?")))
+def _pile_agent():
+    """A tiny agent with a reducer: `seen` would pile up if its state outlived a turn."""
+    builder = StateGraph(PileState)
+    builder.add_node("answer", lambda s: {"seen": [s["question"]], "evidence": [],
+                                          "answer": f"{len(s.get('seen', [])) + 1} seen: "
+                                                    f"{s['question']}", "status": "answered"})
+    builder.add_edge(START, "answer")
+    builder.add_edge("answer", END)
+    return builder.compile()
+
+
+def _conversation(llm, run):
+    builder = StateGraph(ConversationState)
+    builder.add_node("rewrite", partial(rewrite, llm=llm))
+    builder.add_node("research", partial(research, run=run))
+    builder.add_edge(START, "rewrite")
+    builder.add_edge("rewrite", "research")
+    builder.add_edge("research", END)
+    return builder.compile(checkpointer=thread_checkpointer())
+
+
+def test_the_thread_keeps_the_conversation_and_the_agent_starts_fresh_each_turn():
+    agent = _pile_agent()
+    llm = FakeLLM(ai("Home Depot net income FY2025?"))
+    app = _conversation(llm, lambda q: agent.invoke({"question": q}))
+    config = {"configurable": {"thread_id": "a"}}
+    app.invoke({"messages": [HumanMessage("Walmart net income FY2025?")]}, config)
+    done = app.invoke({"messages": [HumanMessage("And Home Depot's?")]}, config)
+    assert [m.content for m in done["messages"]] == [
+        "Walmart net income FY2025?", "1 seen: Walmart net income FY2025?",
+        "And Home Depot's?", "1 seen: Home Depot net income FY2025?"]
+    assert len(llm.prompts) == 1  # the first turn needed no rewrite
+    other = app.invoke({"messages": [HumanMessage("And Home Depot's?")]},
+                       {"configurable": {"thread_id": "b"}})
+    assert other["question"] == "And Home Depot's?"  # a new thread has no history
+
+
+def test_the_thread_checkpointer_restores_the_course_state_types(caplog):
+    saver = thread_checkpointer()
+    value = {"analysis": _analysis(), "evidence": [chunk(1), fact()]}
+    with caplog.at_level(logging.WARNING):
+        restored = saver.serde.loads_typed(saver.serde.dumps_typed(value))
+    assert restored == value
+    assert "Blocked" not in caplog.text
+
+
+def test_run_traced_inside_a_conversation_traces_each_turn_into_one_session():
+    agent, _ = _tiny_app()
     port = FakePort()
-    first = run_traced(app, "Net income?", port, session_id="t")
-    assert first.outcome.error_kind == "awaiting_user"
-    assert [p for k, p in port.calls if k == "message"] == [
-        ("user", "Net income?", ()), ("assistant", "Which company?", ())]
-    port.calls.clear()
-    second = run_traced(app, "Net income?", port, session_id="t", resume="Walmart")
-    steps = [p.node for k, p in port.calls if k == "step"]
-    assert steps == ["await_user"]
-    assert second.state["turns"] == 1
-    assert [p for k, p in port.calls if k == "message"] == [("user", "Walmart", ())]
+    llm = FakeLLM(ai("Walmart net income in fiscal 2024?"))
+    app = _conversation(llm, lambda q: run_traced(agent, q, port, session_id="chat").state)
+    config = {"configurable": {"thread_id": "chat"}}
+    app.invoke({"messages": [HumanMessage("Walmart net income?")]}, config)
+    done = app.invoke({"messages": [HumanMessage("And in fiscal 2024?")]}, config)
+    assert done["status"] == "answered"
+    assert [p[1] for k, p in port.calls if k == "start"] == [
+        "Walmart net income?", "Walmart net income in fiscal 2024?"]
+    assert [k for k, _ in port.calls].count("complete") == 2
 
 
 # --- port -------------------------------------------------------------------
@@ -331,12 +351,3 @@ def test_a_failed_trace_write_is_logged_not_raised(caplog):
     finally:
         port._loop.call_soon_threadsafe(port._loop.stop)
         worker.join(timeout=5)
-
-
-def test_the_thread_checkpointer_restores_the_course_state_types(caplog):
-    saver = thread.thread_checkpointer()
-    value = {"analysis": _no_company(), "evidence": [chunk(1), fact()]}
-    with caplog.at_level(logging.WARNING):
-        restored = saver.serde.loads_typed(saver.serde.dumps_typed(value))
-    assert restored == value
-    assert "Blocked" not in caplog.text

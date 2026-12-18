@@ -198,31 +198,33 @@ ones can say in a field that the answer is incomplete.
 
 ## 5 · Agentic memory (30 min)
 
-**Goal:** separate the kinds of memory people lump together, and show how a system traces an
-agent's decisions with Neo4j Agent Memory (`neo4j-agent-memory`, Neo4j Labs), in the graph
-(ADR-0009).
+**Goal:** separate the kinds of memory people lump together (three ideas: the state, the thread,
+agentic memory), and show how a system traces an agent's decisions and extracts knowledge with
+Neo4j Agent Memory (`neo4j-agent-memory`, Neo4j Labs), in the graph (ADR-0009, amended
+2026-12-18).
 
 | Memory | Lifetime | Implementation shown |
 |---|---|---|
-| **Working** | one run | recap: graph state, reducers, the growing knowledge and the attempt log from Modules 2-4 `[S5.1]` |
-| **Thread / short-term** | one conversation | checkpointer + `interrupt()` for a clarification turn; why the LLM call and the interrupt must be in separate nodes; `thread_id` = memory `session_id` `[S5.2]` |
+| **State** | one run | Module 2's extended agent streamed on q4: what each node wrote, how the attempt log and evidence grow (reducers) and the knowledge is rewritten; a node called by hand `[S5.1]` |
+| **Thread / short-term** | one conversation | a checkpointer around the agent: `rewrite` (a follow-up made to stand alone) → `research` (the agent, fresh state each turn); the thread keeps the messages; a question with no company resolved by the next turn `[S5.2]` |
 | **Episodic / trace** | permanent | the extended ReAct agent traced from outside the graph: one `ReasoningStep` per node update, `ToolCall`s, `TOUCHED` companies, `RETRIEVED` and `CITED` evidence, a `TraceOutcome` with the honest status `[S5.3]`, `[S5.4]` |
-| **Entities / long-term** | permanent | question and answer stored as messages; the library extracts entities and relations (LLM extractor, `business` schema) onto the course's own `:Company` nodes |
+| **Entities / long-term** | permanent | question and answer stored as messages; the library extracts entities and relations (LLM extractor, `poleo` schema) onto the course's own `:Company` nodes |
+| **Reuse** | next runs | described, not built: traces distilled into playbooks, entities as context, audit queries for tuning `[S5.5]` |
 
 - **Build vs adopt:** a thin port is the only module that imports the library; our LLM and
   embedding providers, so the provider stays a setting and every call the library makes is
   counted. One slide on the hand-built ContextGraph it replaces.
 - **In the graph:** trace → step → tool call → chunk → filing → company, and message → entity;
-  audit queries: tool calls that returned nothing, chunks retrieved but never cited, why a run
-  stopped, which entities a conversation touched.
+  audit queries: why a run stopped, chunks retrieved but never cited, an answer back to its
+  sources, which entities a conversation touched.
 - **Memory hygiene rules that came from real failures:** a memory library must not make LLM calls
   you do not log; refuse a configuration that silently reroutes memory to a hosted service.
 - **The honest result (closing point):** learned memory (playbooks) on held-out companies cut
   retrieval iterations, but the blind-rated score was 3.83 with guidance vs 4.10 without, at 24%
   more LLM calls `[S5.6]`. Learned memory is a hypothesis to test, not a feature to switch on.
 
-**Hands-on:** add a checkpointer and an interrupt to the agent; trace a run and explore it in
-Neo4j.
+**Hands-on:** hold a conversation on one thread; trace a run and explore it in Neo4j; trace a
+two-turn conversation (the agent traced inside the conversation's `research` node).
 
 ## 6 · Wrap-up (5 min)
 

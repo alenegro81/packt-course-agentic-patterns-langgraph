@@ -108,8 +108,8 @@ planner for what is still missing. We'll compare them on a question whose second
 the first, in coverage and in cost.
 
 **Module 4 — Agentic memory, and choosing the right pattern (~30 min)**
-Memory is several things, not one. We'll keep working memory in the graph state, add thread
-memory with checkpoints and a human-in-the-loop interrupt, and then use Neo4j's agent memory
+Memory is several things, not one. We'll see the graph state as the agent's running memory, use
+a checkpointer to hold a conversation of several turns, and then use Neo4j's agent memory
 library to record every decision the agent makes as a trace in Neo4j: each step, each tool call,
 the evidence it retrieved and the evidence it cited, linked to the companies and filings in the
 same graph. The library also extracts entities from the conversation, and we'll see what it gets
@@ -135,7 +135,7 @@ memory), each first in textbook form and then in the version that held up in pro
   that curates knowledge and can trigger a new plan, and sub-questions answered by parallel agents,
   joined by a step that answers or replans.
 - Give an agent memory at several levels: working memory in the graph state, thread memory with
-  checkpoints and human-in-the-loop interrupts, a trace of every decision in Neo4j, and entities
+  a checkpointer for conversations of several turns, a trace of every decision in Neo4j, and entities
   extracted from the conversation, using Neo4j's agent memory library.
 - Measure whether a pattern helped: budgets, call counts and A/B comparisons rather than
   impressions.
