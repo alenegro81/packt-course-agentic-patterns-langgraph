@@ -36,7 +36,7 @@ _COURSE = ", ".join(f"{c.name} ({c.ticker})" for c in COMPANIES)
 class ToolResult:
     """What a tool found (`items`) and what the model should know about it (`notes`)."""
 
-    items: list[Evidence] = field(default_factory=list)
+    items: Sequence[Evidence] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
     def render(self) -> str:

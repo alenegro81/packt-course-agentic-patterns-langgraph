@@ -37,6 +37,30 @@ build-backend = "poetry.core.masonry.api"
 [tool.ruff]
 line-length = 100
 
+[tool.pyright]
+# Pylance/pyright read this before any user setting, so a user-level "strict" does not apply here.
+# "standard" fits code built on LangChain/LangGraph, whose types are partly unknown; "strict"
+# reports every Unknown they leak.
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+include = ["src", "tests", "scripts", "notebooks"]
+
+# Notebook cells call nodes with partial state dicts and redefine names from cell to cell:
+# correct at run time, but a TypedDict state with required keys rejects them.
+[[tool.pyright.executionEnvironments]]
+root = "notebooks"
+extraPaths = ["src"]
+reportArgumentType = false
+reportReturnType = false
+reportAttributeAccessIssue = false
+reportOptionalMemberAccess = false
+reportUnboundVariable = false
+reportPossiblyUnbound = false
+
+[[tool.pyright.executionEnvironments]]
+root = "."
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
